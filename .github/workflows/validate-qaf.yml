@@ -1,0 +1,30 @@
+name: Validate Qaf 2.9
+on:
+  push:
+    branches: [release/2.9.0]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Validate PHP syntax
+        run: |
+          for file in *.php; do php -l "$file"; done
+      - name: Validate inline JavaScript syntax
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim());
+          if (!scripts.length) throw new Error('No inline script found');
+          scripts.forEach((source, i) => new Function(source));
+          console.log('Validated', scripts.length, 'inline script(s)');
+          NODE

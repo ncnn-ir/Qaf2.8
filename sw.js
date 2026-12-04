@@ -1,9 +1,9 @@
 /* ============================================================
-   Service Worker — قاف ۲.۴
+   Service Worker — قاف ۲.۹
    استراتژی: Cache First برای استاتیک، Network First برای API
    ============================================================ */
 
-const CACHE_VERSION = 'qaf-v24';
+const CACHE_VERSION = 'qaf-v29';
 const CACHE_STATIC  = CACHE_VERSION + '-static';
 const CACHE_DYNAMIC = CACHE_VERSION + '-dynamic';
 const CACHE_IMAGES  = CACHE_VERSION + '-images';
