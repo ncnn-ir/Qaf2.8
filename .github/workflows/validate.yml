@@ -17,6 +17,9 @@ jobs:
           node --check qaf-blueprint.js
           node --input-type=module --check < qaf-material.js
           node --check sw.js
+          php -l qaf-db-api.php
+          php -l qaf-db-setup.php
+          php -l qaf-db-config.php
       - name: Extract and check the main inline script
         run: |
           python3 - <<'PY'
