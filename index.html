@@ -702,6 +702,11 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 }
 
 </style>
+
+<script type="importmap">
+{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}
+</script>
+<script type="module" src="./qaf-material.js"></script>
 </head>
 <body>
 
@@ -1540,6 +1545,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
   </div>
 </div>
 
+<script src="./qaf-blueprint.js"></script>
 <script>
 'use strict';
 /* ═══════════════════════════════════════════════════════════════════
@@ -3149,12 +3155,9 @@ function renderAbout(){
   html += '<tr><td class="k">حجم داده</td><td class="v">' + faNum(storage) + ' کیلوبایت</td></tr>';
   html += '</tbody></table>';
   html += '<div class="section-label mt-14" style="display:flex;align-items:center;justify-content:space-between"><span>📜 تاریخچه بروزرسانی‌ها</span><button class="btn btn-pri btn-xs" id="addUpdateBtn">➕ ثبت جدید</button></div><div id="updatesList"></div>';
-  html += '<div class="section-label mt-14">📞 پشتیبانی</div><div class="contact-row"><div class="contact-mini" id="abContactBtn">📞 تماس</div><div class="contact-mini" id="abSiteBtn">🌐 سایت</div></div>';
   $('#aboutContent').innerHTML = html;
   renderUpdates();
   $('#addUpdateBtn').onclick = function(){ openUpdateModal(null); };
-  $('#abContactBtn').onclick = openContact;
-  $('#abSiteBtn').onclick = function(){ window.open('https://' + APP.site, '_blank'); };
   setTimeout(initAboutGalaxy, 80);
 }
 function initAboutGalaxy(){
