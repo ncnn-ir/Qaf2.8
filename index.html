@@ -3021,11 +3021,20 @@ function renderHistory(){
 }
 
 /* ═══════════════ BACKUP ═══════════════ */
+function createBackupSnapshot(){
+  return { schema:'qaf-backup-v2', projects:JSON.parse(JSON.stringify(state.projects||{})), events:JSON.parse(JSON.stringify(state.events||[])), editLog:JSON.parse(JSON.stringify(state.editLog||[])), updates:JSON.parse(JSON.stringify(state.updates||[])), modes:JSON.parse(JSON.stringify(state.modes||{})), settings:JSON.parse(JSON.stringify(state.settings||{})), theme:state.theme, activeProjectId:state.activeProjectId };
+}
+function mergeById(current, incoming){
+  var out=Array.isArray(current)?current.slice():[], seen={};
+  out.forEach(function(x){if(x&&x.id)seen[x.id]=true;});
+  (Array.isArray(incoming)?incoming:[]).forEach(function(x){if(x&&x.id&&!seen[x.id]){out.push(x);seen[x.id]=true;}});
+  return out;
+}
 function renderBackups(){
   var body = $('#backupBody'); if (!body) return;
   if (!state.backups.length) { body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">هنوز بک‌آپی نیست</td></tr>'; return; }
   body.innerHTML = state.backups.map(function(b, i){
-    var size = sizeKB(JSON.stringify(b.projects)).toFixed(1);
+    var size = sizeKB(JSON.stringify(b.snapshot || b.projects)).toFixed(1);
     var pc = Object.keys(b.projects||[]).length;
     var nc = Object.values(b.projects||[]).reduce(function(a, p){ return a + allNodes(p.nodes||[]).length; }, 0);
     return '<tr><td>' + faNum(i+1) + '</td><td class="muted tiny">' + esc((b.time||'').split('—')[0]) + '</td><td>' + faNum(size) + ' KB</td><td>' + faNum(pc) + '</td><td>' + faNum(nc) + '</td><td class="actions"><button class="btn btn-gho btn-xs" data-rst="' + i + '">↩️</button><button class="btn btn-gho btn-xs" data-dl="' + i + '">📥</button><button class="btn btn-gho btn-xs" data-rm="' + i + '" style="color:var(--err)">🗑️</button></td></tr>';
@@ -3036,14 +3045,34 @@ function renderBackups(){
 }
 function restoreBak(i){
   var b = state.backups[i]; if (!b) return;
+  var snap = b.snapshot || {projects:b.projects||{}};
   var merge = $('#bakMergeInput') && $('#bakMergeInput').checked;
-  if (merge) { Object.entries(b.projects).forEach(function(entry){ state.projects[entry[0]] = entry[1]; }); addLog('ادغام بک‌آپ', b.time); toast('🔄 ادغام شد', 'info'); }
-  else { if (!confirm('بازگردانی کامل از «' + b.time + '»؟')) return; state.projects = JSON.parse(JSON.stringify(b.projects)); var ids = Object.keys(state.projects); state.activeProjectId = ids.length ? ids[0] : null; addLog('بازگردانی', b.time); toast('🔄 بازگردانی شد', 'info'); }
-  saveState(); renderProjList(); renderStats(); renderRecent(); renderBackups();
+  if (merge) {
+    Object.entries(snap.projects||{}).forEach(function(entry){ state.projects[entry[0]] = entry[1]; });
+    state.events = mergeById(state.events, snap.events);
+    state.editLog = mergeById(state.editLog, snap.editLog);
+    state.updates = mergeById(state.updates, snap.updates);
+    Object.assign(state.modes, snap.modes||{});
+    addLog('ادغام بک‌آپ کامل', b.time); toast('🔄 داده‌های بک‌آپ ادغام شد', 'info');
+  } else {
+    if (!confirm('بازگردانی کامل از «' + b.time + '»؟')) return;
+    state.projects = JSON.parse(JSON.stringify(snap.projects||{}));
+    if (Array.isArray(snap.events)) state.events = JSON.parse(JSON.stringify(snap.events));
+    if (Array.isArray(snap.editLog)) state.editLog = JSON.parse(JSON.stringify(snap.editLog));
+    if (Array.isArray(snap.updates)) state.updates = JSON.parse(JSON.stringify(snap.updates));
+    if (snap.modes) state.modes = JSON.parse(JSON.stringify(snap.modes));
+    if (snap.settings) state.settings = Object.assign({}, state.settings, snap.settings);
+    if (snap.theme) state.theme = snap.theme;
+    var ids = Object.keys(state.projects);
+    state.activeProjectId = snap.activeProjectId && state.projects[snap.activeProjectId] ? snap.activeProjectId : (ids.length ? ids[0] : null);
+    addLog('بازگردانی کامل', b.time); toast('🔄 نسخه پشتیبان بازیابی شد', 'info');
+  }
+  saveState(); applyTheme(state.theme); applySettings(); renderProjList(); renderStats(); renderRecent(); renderNews(); renderHistory(); renderBackups();
 }
 function downloadBak(i){
   var b = state.backups[i]; if (!b) return;
-  var blob = new Blob([JSON.stringify(b.projects, null, 2)], { type:'application/json' });
+  var payload = b.snapshot || {schema:'qaf-legacy-projects',projects:b.projects||{}};
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-backup-' + Date.now() + '.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
 }
@@ -3601,7 +3630,7 @@ function bindEvents(){
   $('#addProjSide').addEventListener('click', function(){ closeSide(); setTimeout(function(){ openProjectModal(null); }, 250); });
   $('#addRootTree').addEventListener('click', function(){ startInlineFor(null); });
   $('#addEvBox').addEventListener('click', function(){ openEvEdit(null); });
-  $('#addBackupBox').addEventListener('click', function(){ state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:JSON.parse(JSON.stringify(state.projects)) }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
+  $('#addBackupBox').addEventListener('click', function(){ var snap=createBackupSnapshot(); state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:snap.projects, snapshot:snap }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
   $('#homeBtn').addEventListener('click', function(){ switchView('home'); });
   $('#addRootBtn').addEventListener('click', function(){ startInlineFor(null); });
   $('#expandAllBtn').addEventListener('click', function(){ var p = state.projects[state.activeProjectId]; if (!p) return; allNodes(p.nodes).forEach(function(n){ state.expanded[n.id] = true; }); saveState(); renderTree(); renderZoomTree(); });
@@ -3655,14 +3684,45 @@ function bindEvents(){
   $('#histDate').addEventListener('input', function(e){ histFilters.date = e.target.value; renderHistory(); });
   $('#histExportBtn').addEventListener('click', function(){ var csv = ['#','تاریخ','عملیات','جزئیات','قبل','بعد','IP'].join(',') + '\n' + state.editLog.map(function(l, i){ return [i+1, l.time, l.action, l.detail, l.before, l.after, l.ip].map(function(v){ return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n'); var blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-history-' + Date.now() + '.csv'; a.click(); });
   $('#histClearBtn').addEventListener('click', function(){ if (!confirm('همه سابقه پاک شود؟')) return; state.editLog = []; saveState(); renderHistory(); toast('پاک شد', 'warn'); });
-  $('#mkBackupBtn').addEventListener('click', function(){ state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:JSON.parse(JSON.stringify(state.projects)) }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
+  $('#mkBackupBtn').addEventListener('click', function(){ var snap=createBackupSnapshot(); state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:snap.projects, snapshot:snap }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
   $('#exportAllBtn').addEventListener('click', function(){ var dump = { app:APP, exportedAt:nowStamp(), projects:state.projects, events:state.events, backups:state.backups, updates:state.updates, editLog:state.editLog, modes:state.modes, settings:state.settings }; var blob = new Blob([JSON.stringify(dump, null, 2)], { type:'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-full-' + Date.now() + '.json'; a.click(); });
   $('#sideExportBtn').addEventListener('click', function(){ $('#exportAllBtn').click(); });
   $('#sideBackupBtn').addEventListener('click', function(){ closeSide(); switchView('backup'); });
   $('#sideHealthBtn').addEventListener('click', function(){ closeSide(); switchView('health'); });
   $('#sideContactBtn').addEventListener('click', function(){ closeSide(); openContact(); });
   $('#sideAboutBtn').addEventListener('click', function(){ closeSide(); switchView('about'); });
-  $('#uploadBakInput').addEventListener('change', function(){ var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(ev){ try { var d = JSON.parse(ev.target.result); var proj = d.projects || d; if (!proj || typeof proj !== 'object') throw new Error('ساختار نامعتبر'); var merge = $('#bakMergeInput') && $('#bakMergeInput').checked; if (merge) Object.entries(proj).forEach(function(entry){ state.projects[entry[0]] = entry[1]; }); else { if (!confirm('پروژه‌ها جایگزین شوند؟')) return; state.projects = proj; } var ids = Object.keys(state.projects); state.activeProjectId = ids.length ? ids[0] : null; addLog('بارگذاری از فایل', f.name); saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderBackups(); toast('✅ بارگذاری شد', 'ok'); } catch(err){ toast('نامعتبر: ' + err.message, 'err'); } }; r.readAsText(f); this.value = ''; });
+  $('#uploadBakInput').addEventListener('change', function(){
+    var f=this.files&&this.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(ev){
+      try{
+        var d=JSON.parse(ev.target.result), proj=d.projects||d;
+        if(!proj||typeof proj!=='object'||Array.isArray(proj)) throw new Error('ساختار پروژه‌ها نامعتبر است');
+        var full=!!(d.schema==='qaf-backup-v2'||(d.app&&Array.isArray(d.events)));
+        var merge=$('#bakMergeInput')&&$('#bakMergeInput').checked;
+        if(!merge&&!confirm('اطلاعات فعلی با فایل انتخابی جایگزین شود؟')) return;
+        if(merge){
+          Object.entries(proj).forEach(function(entry){state.projects[entry[0]]=entry[1];});
+          if(full){state.events=mergeById(state.events,d.events);state.editLog=mergeById(state.editLog,d.editLog);state.updates=mergeById(state.updates,d.updates);Object.assign(state.modes,d.modes||{});state.settings=Object.assign({},state.settings,d.settings||{});}
+        }else{
+          state.projects=JSON.parse(JSON.stringify(proj));
+          if(full){
+            if(Array.isArray(d.events))state.events=d.events;
+            if(Array.isArray(d.editLog))state.editLog=d.editLog;
+            if(Array.isArray(d.updates))state.updates=d.updates;
+            if(d.modes)state.modes=d.modes;
+            if(d.settings)state.settings=Object.assign({},state.settings,d.settings);
+            if(d.theme)state.theme=d.theme;
+          }
+        }
+        var ids=Object.keys(state.projects);state.activeProjectId=ids.length?ids[0]:null;
+        addLog('بارگذاری بک‌آپ',f.name);saveStateNow();applyTheme(state.theme);applySettings();renderProjList();renderStats();renderRecent();renderNews();renderHistory();renderBackups();
+        toast(full?'✅ بک‌آپ کامل بازیابی شد':'✅ پروژه‌ها بارگذاری شدند','ok');
+      }catch(err){toast('فایل نامعتبر: '+err.message,'err');}
+      finally{this.value='';}
+    }.bind(this);
+    r.readAsText(f);
+  });
   $('#runHealthBtn').addEventListener('click', function(){ $('#healthResult').textContent = '⏳ در حال اجرا…'; setTimeout(runHealth, 60); });
   $('#copyHealthBtn').addEventListener('click', function(){ copyText($('#healthResult').textContent, 'کپی شد'); });
   $('#codeHelpBtn').addEventListener('click', function(){ openModal('#codeHelpModal'); });
