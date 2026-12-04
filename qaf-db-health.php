@@ -1,5 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/qaf-auth-core.php';
+qafAuthRequire(false);
 $CONFIG_FILE = __DIR__ . '/qaf-db-config.json';
 
 if (!is_file($CONFIG_FILE)) {
