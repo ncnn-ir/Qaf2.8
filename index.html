@@ -737,10 +737,10 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 <main class="wrap">
 
   <section id="viewHome" class="view active">
-    <div class="card">
+    <div class="card" data-layout="summary">
       <div class="card-head">
         <div><div class="card-title">👋 داشبورد</div><div class="card-sub">نمای کلی پروژه‌ها</div></div>
-        <span class="chip gold" id="todayChip">—</span>
+        <div class="flex"><button class="btn btn-gho btn-sm" id="openPageDesigner">🧩 طراح چیدمان</button><span class="chip gold" id="todayChip">—</span></div>
       </div>
       <div class="stats-row">
         <div class="stat-cell"><span class="v" id="stProj">۰</span><span class="l">پروژه</span></div>
@@ -754,7 +754,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
       </div>
     </div>
 
-    <div class="card mt-14">
+    <div class="card mt-14" data-layout="charts">
       <div class="card-head">
         <div><div class="card-title">📊 نمودارها</div></div>
         <select class="select" id="chartType" style="width:auto;padding:6px 10px;font-size:.7rem;max-width:180px">
@@ -769,7 +769,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
       </div>
     </div>
 
-    <div class="card mt-14">
+    <div class="card mt-14" data-layout="recent">
       <div class="card-head">
         <div class="card-title">🕒 آخرین پروژه‌ها</div>
         <button class="btn btn-gho btn-sm" id="allProjBtn">همه</button>
@@ -781,7 +781,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
       </div>
     </div>
 
-    <div class="card mt-14">
+    <div class="card mt-14" data-layout="activity">
       <div class="card-head">
         <div class="card-title">📜 آخرین فعالیت‌ها</div>
         <button class="btn btn-gho btn-sm" id="logBtn">تاریخچه کامل</button>
@@ -3543,6 +3543,32 @@ function scanAllProjectStructures(){
   return report;
 }
 
+/* ═══════════════ DASHBOARD PAGE DESIGNER ═══════════════ */
+var DASH_LAYOUT_LABELS={summary:'خلاصه و آمار',charts:'نمودارها',recent:'آخرین پروژه‌ها',activity:'آخرین فعالیت‌ها'};
+function applyDashboardLayout(){
+  var host=$('#viewHome');if(!host)return;
+  var cards=$('[data-layout]',host),cfg=state.settings.dashboardLayout||{},order=Array.isArray(cfg.order)?cfg.order:Object.keys(DASH_LAYOUT_LABELS),hidden=Array.isArray(cfg.hidden)?cfg.hidden:[];
+  order.forEach(function(key){var card=cards.find(function(x){return x.dataset.layout===key;});if(card)host.appendChild(card);});
+  cards.forEach(function(card){card.classList.toggle('hidden',hidden.indexOf(card.dataset.layout)>=0);});
+}
+function openPageDesigner(){
+  var keys=Object.keys(DASH_LAYOUT_LABELS),cfg=state.settings.dashboardLayout||{},order=(cfg.order||keys).filter(function(k){return keys.indexOf(k)>=0;});
+  keys.forEach(function(k){if(order.indexOf(k)<0)order.push(k);});
+  var hidden=(cfg.hidden||[]).slice();
+  var modal=$('#pageDesignerModal');
+  if(!modal){modal=document.createElement('div');modal.className='modal';modal.id='pageDesignerModal';modal.innerHTML='<div class="modal-box"><div class="modal-title">🧩 طراح چیدمان داشبورد <button class="modal-close" data-close>✕</button></div><p class="tiny muted" style="line-height:1.9;margin-bottom:12px">ترتیب کارت‌ها را با دکمه‌های بالا/پایین تغییر دهید و نمایش هر بخش را روشن یا خاموش کنید.</p><div id="pageDesignerRows"></div><div class="flex mt-14" style="justify-content:space-between"><button class="btn btn-gho" id="pageDesignerReset">بازنشانی</button><button class="btn btn-pri" id="pageDesignerSave">ذخیره چیدمان</button></div></div>';document.body.appendChild(modal);bindCloseBtns(modal);}
+  var rows=$('#pageDesignerRows',modal);
+  function paint(){
+    rows.innerHTML=order.map(function(key,i){return '<div class="settings-row" style="margin-bottom:7px;gap:8px"><span class="chip">'+faNum(i+1)+'</span><strong style="flex:1">'+DASH_LAYOUT_LABELS[key]+'</strong><label class="tiny"><input type="checkbox" data-layout-visible="'+key+'" '+(hidden.indexOf(key)<0?'checked':'')+'> نمایش</label><button class="btn btn-gho btn-xs" data-layout-up="'+key+'" '+(i===0?'disabled':'')+'>↑</button><button class="btn btn-gho btn-xs" data-layout-down="'+key+'" '+(i===order.length-1?'disabled':'')+'>↓</button></div>';}).join('');
+    $('[data-layout-up]',rows).forEach(function(b){b.onclick=function(){var i=order.indexOf(b.dataset.layoutUp);if(i>0){var x=order[i-1];order[i-1]=order[i];order[i]=x;paint();}};});
+    $('[data-layout-down]',rows).forEach(function(b){b.onclick=function(){var i=order.indexOf(b.dataset.layoutDown);if(i<order.length-1){var x=order[i+1];order[i+1]=order[i];order[i]=x;paint();}};});
+    $('[data-layout-visible]',rows).forEach(function(b){b.onchange=function(){var k=b.dataset.layoutVisible;if(b.checked)hidden=hidden.filter(function(x){return x!==k;});else if(hidden.indexOf(k)<0)hidden.push(k);};});
+  }
+  $('#pageDesignerReset',modal).onclick=function(){order=keys.slice();hidden=[];paint();};
+  $('#pageDesignerSave',modal).onclick=function(){state.settings.dashboardLayout={order:order.slice(),hidden:hidden.slice()};applyDashboardLayout();saveStateNow();closeModal('#pageDesignerModal');toast('چیدمان داشبورد ذخیره شد','ok');};
+  paint();openModal('#pageDesignerModal');
+}
+
 /* ═══════════════ HEALTH ═══════════════ */
 function runHealth(){
   var lines = [];
@@ -3710,6 +3736,7 @@ function bindEvents(){
   $('#sideOverlay').addEventListener('click', function(e){ if (e.target === $('#sideOverlay')) closeSide(); });
   $('#projSearch').addEventListener('input', renderProjList);
   $('#settingsBtn').addEventListener('click', openSettings);
+  $('#openPageDesigner').addEventListener('click',openPageDesigner);
   var searchWrap = $('#hdrSearchWrap');
   var searchInput = $('#hdrSearchInput');
   $('#searchBtn').addEventListener('click', function(e){
@@ -3902,6 +3929,7 @@ function init(){
   try { requestAnimationFrame(function(){ measureNav(); snapPill(); wakeNav(); }); } catch(e){}
   setTimeout(function(){ try { measureNav(); snapPill(); } catch(e){} }, 400);
   setTimeout(function(){ try { measureNav(); snapPill(); } catch(e){} }, 1200);
+  try { applyDashboardLayout(); } catch(e){ console.warn('dashboard layout:',e); }
   try { switchView('home'); } catch(e){ console.error('switchView failed:', e); }
   try { setInterval(autoBackup, AUTO_BAK_INTERVAL); } catch(e){}
   try { addLog('🚀 راه‌اندازی', 'نسخه ' + APP.version); } catch(e){}
