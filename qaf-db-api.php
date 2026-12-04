@@ -29,7 +29,7 @@ try {
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
-        $stmt = $pdo->query("SELECT id, name, description, nodes, images, files, events, mode, UNIX_TIMESTAMP(updated_at) as updated_ts FROM qaf_projects ORDER BY updated_at DESC");
+        $stmt = $pdo->query("SELECT id, name, description, nodes, images, files, blueprint, revision, events, mode, UNIX_TIMESTAMP(updated_at) as updated_ts FROM qaf_projects ORDER BY updated_at DESC");
         $rows = $stmt->fetchAll();
         $projects = [];
         foreach ($rows as $r) {
@@ -40,6 +40,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'nodes' => json_decode($r['nodes'] ?? '[]', true) ?: [],
                 'images' => json_decode($r['images'] ?? '[]', true) ?: [],
                 'files' => json_decode($r['files'] ?? '[]', true) ?: [],
+                'blueprint' => json_decode($r['blueprint'] ?? 'null', true),
+                'revision' => (int)($r['revision'] ?? 1),
                 'mode' => $r['mode'] ?? 'online',
                 'events' => json_decode($r['events'] ?? '[]', true) ?: [],
                 'updatedAt' => $r['updated_ts']
@@ -61,26 +63,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'push_project') {
         $p = $input['project'] ?? null;
         if (!$p || empty($p['id'])) jsonOut(['success' => false, 'error' => 'no_project'], 400);
+        $id = (string)$p['id'];
+        $expected = max(0, (int)($input['expected_revision'] ?? $p['revision'] ?? 0));
         try {
+            $pdo->beginTransaction();
+            $check = $pdo->prepare("SELECT revision FROM qaf_projects WHERE id = ? FOR UPDATE");
+            $check->execute([$id]);
+            $current = $check->fetch();
+            if ($current && (int)$current['revision'] !== $expected) {
+                $pdo->rollBack();
+                $get = $pdo->prepare("SELECT id,name,description,nodes,images,files,blueprint,events,mode,revision,UNIX_TIMESTAMP(updated_at) AS updated_ts FROM qaf_projects WHERE id=?");
+                $get->execute([$id]); $remote = $get->fetch();
+                if ($remote) {
+                    foreach (['nodes','images','files','blueprint','events'] as $key) {
+                        $remote[$key] = json_decode($remote[$key] ?? ($key === 'blueprint' ? 'null' : '[]'), true);
+                    }
+                    $remote['revision'] = (int)$remote['revision'];
+                    $remote['updatedAt'] = (int)$remote['updated_ts'];
+                    unset($remote['updated_ts']);
+                }
+                jsonOut(['success'=>false,'conflict'=>true,'error'=>'revision_conflict','expected_revision'=>$expected,'remote'=>$remote],409);
+            }
+            $next = $current ? ((int)$current['revision'] + 1) : 1;
             $stmt = $pdo->prepare("INSERT INTO qaf_projects
-                (id, name, description, nodes, images, files, events, mode)
-                VALUES (:id, :name, :desc, :nodes, :images, :files, :events, :mode)
-                ON DUPLICATE KEY UPDATE
-                name = VALUES(name), description = VALUES(description),
-                nodes = VALUES(nodes), images = VALUES(images), files = VALUES(files),
-                events = VALUES(events), mode = VALUES(mode), updated_at = CURRENT_TIMESTAMP");
+                (id,name,description,nodes,images,files,blueprint,revision,events,mode)
+                VALUES (:id,:name,:desc,:nodes,:images,:files,:blueprint,:revision,:events,:mode)
+                ON DUPLICATE KEY UPDATE name=VALUES(name),description=VALUES(description),
+                nodes=VALUES(nodes),images=VALUES(images),files=VALUES(files),blueprint=VALUES(blueprint),
+                revision=VALUES(revision),events=VALUES(events),mode=VALUES(mode),updated_at=CURRENT_TIMESTAMP");
             $stmt->execute([
-                ':id' => $p['id'], ':name' => $p['name'] ?? '',
-                ':desc' => $p['description'] ?? '',
-                ':nodes' => json_encode($p['nodes'] ?? [], JSON_UNESCAPED_UNICODE),
-                ':images' => json_encode($p['images'] ?? [], JSON_UNESCAPED_UNICODE),
-                ':files' => json_encode($p['files'] ?? [], JSON_UNESCAPED_UNICODE),
-                ':events' => json_encode($p['events'] ?? [], JSON_UNESCAPED_UNICODE),
-                ':mode' => $p['mode'] ?? 'online'
+                ':id'=>$id, ':name'=>$p['name']??'', ':desc'=>$p['description']??'',
+                ':nodes'=>json_encode($p['nodes']??[],JSON_UNESCAPED_UNICODE),
+                ':images'=>json_encode($p['images']??[],JSON_UNESCAPED_UNICODE),
+                ':files'=>json_encode($p['files']??[],JSON_UNESCAPED_UNICODE),
+                ':blueprint'=>json_encode($p['blueprint']??null,JSON_UNESCAPED_UNICODE),
+                ':revision'=>$next,
+                ':events'=>json_encode($p['events']??[],JSON_UNESCAPED_UNICODE),
+                ':mode'=>$p['mode']??'online'
             ]);
-            jsonOut(['success' => true, 'id' => $p['id']]);
+            $pdo->commit();
+            jsonOut(['success'=>true,'id'=>$id,'revision'=>$next]);
         } catch (Exception $e) {
-            jsonOut(['success' => false, 'error' => 'insert_failed', 'message' => $e->getMessage()], 500);
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            jsonOut(['success'=>false,'error'=>'insert_failed','message'=>$e->getMessage()],500);
         }
     }
 
@@ -90,11 +115,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $saved = 0; $errors = [];
         try {
             $stmt = $pdo->prepare("INSERT INTO qaf_projects
-                (id, name, description, nodes, images, files, events, mode)
-                VALUES (:id, :name, :desc, :nodes, :images, :files, :events, :mode)
+                (id, name, description, nodes, images, files, blueprint, revision, events, mode)
+                VALUES (:id, :name, :desc, :nodes, :images, :files, :blueprint, 1, :events, :mode)
                 ON DUPLICATE KEY UPDATE
                 name = VALUES(name), description = VALUES(description),
-                nodes = VALUES(nodes), images = VALUES(images), files = VALUES(files),
+                nodes = VALUES(nodes), images = VALUES(images), files = VALUES(files), blueprint = VALUES(blueprint), revision = revision + 1,
                 events = VALUES(events), mode = VALUES(mode), updated_at = CURRENT_TIMESTAMP");
             foreach ($projects as $p) {
                 if (empty($p['id'])) continue;
