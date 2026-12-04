@@ -42,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'images' => json_decode($r['images'] ?? '[]', true) ?: [],
                 'files' => json_decode($r['files'] ?? '[]', true) ?: [],
                 'mode' => $r['mode'] ?? 'online',
+                'events' => json_decode($r['events'] ?? '[]', true) ?: [],
                 'updatedAt' => $r['updated_ts']
             ];
         }
