@@ -30,6 +30,8 @@ $statements = [
         nodes LONGTEXT,
         images LONGTEXT,
         files LONGTEXT,
+        blueprint LONGTEXT,
+        revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
         events LONGTEXT,
         mode ENUM('online','offline') DEFAULT 'online',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -48,6 +50,23 @@ $statements = [
         INDEX idx_created (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 ];
+
+// Upgrade existing installations without dropping user data.
+$upgrades = [
+    "ALTER TABLE qaf_projects ADD COLUMN blueprint LONGTEXT NULL AFTER files",
+    "ALTER TABLE qaf_projects ADD COLUMN revision BIGINT UNSIGNED NOT NULL DEFAULT 1 AFTER blueprint"
+];
+foreach ($upgrades as $sql) {
+    try { $pdo->exec($sql); }
+    catch (Exception $e) {
+        // Duplicate-column errors are expected when the column already exists.
+        if (stripos($e->getMessage(), 'duplicate column') === false && stripos($e->getMessage(), '1060') === false) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'migration_failed', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+}
 
 $results = [];
 foreach ($statements as $i => $sql) {

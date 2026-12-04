@@ -190,24 +190,10 @@ body{font-family:var(--font);color:var(--text);background:var(--bg);min-height:1
 .preloader.done{opacity:0;visibility:hidden;pointer-events:none}
 .load-glow{position:absolute;top:55%;left:50%;transform:translate(-50%,-50%);width:min(600px,92vw);height:min(600px,92vw);border-radius:50%;background:radial-gradient(circle,rgba(200,200,255,.2) 0%,transparent 60%);filter:blur(50px);pointer-events:none;z-index:0;animation:moonFlicker 3s ease-in-out infinite}
 .load-qaf{position:relative;z-index:2;padding:10px 20px;display:flex;align-items:flex-end;justify-content:center;direction:rtl;gap:0}
-.load-qaf-ch{display:inline-block;font-size:clamp(160px,42vw,280px);font-weight:900;line-height:1;font-family:'Vazirmatn',system-ui,sans-serif;
-  background-image:linear-gradient(180deg,#ffffff 0%,#f0ecff 14%,#d0c8f0 30%,#a8a0c8 50%,#c8c0e0 62%,#e8e4ff 78%,#8b7cf7 92%,#f8f8ff 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-  filter:drop-shadow(0 3px 0 rgba(60,50,100,.5)) drop-shadow(0 6px 2px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(180,170,240,.5));
-  opacity:0;will-change:transform,filter,opacity;
-  letter-spacing:.25em;transition:letter-spacing 1.2s cubic-bezier(.25,.9,.4,1) 1.4s, margin .8s cubic-bezier(.25,.9,.4,1) 1.4s}
-.load-qaf.assembled .load-qaf-ch{letter-spacing:-.06em}
-
-@keyframes qafFromFar{
-  0%{opacity:0;transform:scale(.05) translateY(-40px);filter:blur(50px) brightness(2.5)}
-  35%{opacity:.45;transform:scale(.5) translateY(-10px);filter:blur(28px) brightness(1.8)}
-  65%{opacity:.8;transform:scale(1.25) translateY(0);filter:blur(10px) brightness(1.3)}
-  85%{opacity:1;transform:scale(.96) translateY(0);filter:blur(3px) brightness(1.05)}
-  100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0) brightness(1)}
-}
-.load-qaf-ch[data-i="0"]{animation:qafFromFar 1.4s cubic-bezier(.3,0,.3,1) .15s forwards}
-.load-qaf-ch[data-i="1"]{animation:qafFromFar 1.4s cubic-bezier(.3,0,.3,1) .55s forwards}
-.load-qaf-ch[data-i="2"]{animation:qafFromFar 1.4s cubic-bezier(.3,0,.3,1) .95s forwards}
+.load-qaf-first,.load-qaf-full{display:block;font-size:clamp(160px,42vw,280px);font-weight:900;line-height:1;font-family:'Vazirmatn',system-ui,sans-serif;white-space:nowrap;background-image:linear-gradient(180deg,#ffffff 0%,#f0ecff 14%,#d0c8f0 30%,#a8a0c8 50%,#c8c0e0 62%,#e8e4ff 78%,#8b7cf7 92%,#f8f8ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 3px 0 rgba(60,50,100,.5)) drop-shadow(0 6px 2px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(180,170,240,.5))}
+.load-qaf-first{opacity:0;animation:qafFromFar 1.25s cubic-bezier(.3,0,.3,1) .18s forwards}
+.load-qaf-full{position:absolute;right:20px;bottom:10px;opacity:1;clip-path:inset(0 0 0 100%);animation:qafThirdReveal .85s cubic-bezier(.2,.8,.2,1) 1.45s forwards}
+@keyframes qafThirdReveal{0%{clip-path:inset(0 0 0 100%);filter:blur(18px) brightness(1.8)}65%{filter:blur(3px) brightness(1.15)}100%{clip-path:inset(0 0 0 0);filter:drop-shadow(0 3px 0 rgba(60,50,100,.5)) drop-shadow(0 6px 2px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(180,170,240,.5))}}
 .load-balloon{position:relative;z-index:2;margin-top:-4px;padding:6px 18px;border-radius:40px;
   background:linear-gradient(135deg,rgba(200,200,255,.18),rgba(139,124,247,.1));
   border:1px solid rgba(200,200,255,.4);
@@ -702,6 +688,11 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 }
 
 </style>
+
+<script type="importmap">
+{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}
+</script>
+<script type="module" src="./qaf-material.js"></script>
 </head>
 <body>
 
@@ -711,7 +702,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 <!-- ✨ 2.8 LOADER -->
 <div class="preloader" id="preloader">
   <div class="load-glow"></div>
-  <div class="load-qaf"><span class="load-qaf-ch" data-i="0">ق</span><span class="load-qaf-ch" data-i="1">ا</span><span class="load-qaf-ch" data-i="2">ف</span></div>
+  <div class="load-qaf" aria-label="قاف"><span class="load-qaf-first">قا</span><span class="load-qaf-full" aria-hidden="true">قاف</span></div>
   <div class="load-balloon">V 2.9.0 · 1405/09/13</div>
   <div class="load-progress"><span></span></div>
 </div>
@@ -1021,7 +1012,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
     <span class="bb-pill" id="bbPill"></span>
     <button class="bb active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span class="bb-lbl">خانه</span></button>
     <button class="bb" data-view="news"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h6"/></svg><span class="bb-lbl">روزنامه</span></button>
-    <button class="bb" data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="bb-lbl">تاریخچه</span></button>
+    
     <button class="bb" data-view="backup"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span class="bb-lbl">بک‌آپ</span></button>
     <button class="bb" data-view="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg><span class="bb-lbl">درباره</span></button>
     <button class="bb" data-view="health"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span class="bb-lbl">سلامت</span></button>
@@ -1540,6 +1531,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
   </div>
 </div>
 
+<script src="./qaf-blueprint.js"></script>
 <script>
 'use strict';
 /* ═══════════════════════════════════════════════════════════════════
@@ -1746,6 +1738,7 @@ function saveStateNow(){
     var s = serializeState();
     if (s === lastSerialized) return false;
     localStorage.setItem(STORE_KEY, s);
+    if(qafStateChannel)qafStateChannel.postMessage({snapshot:s,source:'qaf'});
     try { localStorage.setItem(STORE_BAK, JSON.stringify(state.projects)); } catch(e){}
     lastSerialized = s;
     state.lastSaveTs = Date.now();
@@ -1758,6 +1751,26 @@ function saveStateNow(){
     return true;
   } catch(e){ console.warn('save failed', e); return false; }
 }
+// Keep same-origin tabs/devices sharing this browser profile in step without replacing newer local edits.
+function mergeStoredSnapshot(raw){
+  try{
+    var incoming=JSON.parse(raw);if(!incoming||!incoming.projects)return false;
+    var changed=false;
+    Object.keys(incoming.projects).forEach(function(id){
+      var next=incoming.projects[id],cur=state.projects[id];
+      if(!cur||Number(next.updatedAtMs||0)>Number(cur.updatedAtMs||0)){
+        state.projects[id]=next;changed=true;
+      }
+    });
+    if(changed){lastSerialized=serializeState();renderProjList();renderStats();renderRecent();}
+    return changed;
+  }catch(e){console.warn('cross-tab state merge failed',e);return false;}
+}
+window.addEventListener('storage',function(e){
+  if(e.key===STORE_KEY&&e.newValue)mergeStoredSnapshot(e.newValue);
+});
+var qafStateChannel=('BroadcastChannel' in window)?new BroadcastChannel('qaf-state-v1'):null;
+if(qafStateChannel)qafStateChannel.addEventListener('message',function(e){if(e.data&&e.data.snapshot)mergeStoredSnapshot(e.data.snapshot);});
 function saveState(){
   var chip = $('#projSaveChip');
   if (chip) chip.textContent = '💾 در حال ذخیره...';
@@ -1945,6 +1958,7 @@ function initFireParticles(){
 
 /* ═══════════════ LOADER ═══════════════ */
 var loadingClosed = false, loadingCloseScheduled = false;
+
 function closeLoading(){
   if (loadingClosed) return;
   loadingClosed = true;
@@ -3149,12 +3163,9 @@ function renderAbout(){
   html += '<tr><td class="k">حجم داده</td><td class="v">' + faNum(storage) + ' کیلوبایت</td></tr>';
   html += '</tbody></table>';
   html += '<div class="section-label mt-14" style="display:flex;align-items:center;justify-content:space-between"><span>📜 تاریخچه بروزرسانی‌ها</span><button class="btn btn-pri btn-xs" id="addUpdateBtn">➕ ثبت جدید</button></div><div id="updatesList"></div>';
-  html += '<div class="section-label mt-14">📞 پشتیبانی</div><div class="contact-row"><div class="contact-mini" id="abContactBtn">📞 تماس</div><div class="contact-mini" id="abSiteBtn">🌐 سایت</div></div>';
   $('#aboutContent').innerHTML = html;
   renderUpdates();
   $('#addUpdateBtn').onclick = function(){ openUpdateModal(null); };
-  $('#abContactBtn').onclick = openContact;
-  $('#abSiteBtn').onclick = function(){ window.open('https://' + APP.site, '_blank'); };
   setTimeout(initAboutGalaxy, 80);
 }
 function initAboutGalaxy(){
@@ -3708,8 +3719,8 @@ function dbLoadConfig() { qafFetch(DB_API.config + '?t=' + Date.now()).then(func
 function dbSaveConfig() { var host = $('#dbHostInput').value.trim(), port = parseInt($('#dbPortInput').value) || 3306, name = $('#dbNameInput').value.trim(), user = $('#dbUserInput').value.trim(), pass = $('#dbPassInput').value; if (!host || !name || !user) { dbMsg('⚠️ هاست، نام دیتابیس و کاربر الزامی است', 'err'); return; } dbMsg('⏳ تست اتصال...'); qafFetch(DB_API.config, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host:host, port:port, user:user, password:pass, database:name }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ اتصال موفق', 'ok'); dbStatus('متصل', 'ok'); dbSyncEnable(); } else { dbMsg('❌ ' + (d.message || 'خطا'), 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); dbStatus('خطا', 'err'); }); }
 function dbTestConfig() { dbMsg('⏳ تست...'); qafFetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ MySQL ' + d.mysql_version, 'ok'); dbStatus('متصل', 'ok'); } else { dbMsg('❌ خطا', 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
 function dbSetupTables() { qafFetch(DB_API.setup + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ جداول ساخته شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbPullAll() { if (!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی هم‌نام حفظ می‌شوند مگر اینکه نسخه سرور جدیدتر باشد.')) return; dbMsg('⏳ دریافت...'); qafFetch(DB_API.api + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (!d.success) { dbMsg('❌ خطا', 'err'); return; } var count = 0; (d.projects||[]).forEach(function(p){ var local = state.projects[p.id]; var remoteTs = Number(p.updatedAt || 0) * 1000; var localTs = Number(local && local.updatedAtMs || 0); if (!local || remoteTs > localTs) { state.projects[p.id] = { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], createdAt:local && local.createdAt || nowStamp(), createdAtMs:local && local.createdAtMs || Date.now(), updatedAt:p.updatedAt ? new Date(remoteTs).toISOString() : nowStamp(), updatedAtMs:remoteTs || Date.now() }; count++; } state.modes[p.id] = p.mode || 'online'; }); var remoteEvents=[]; (d.projects||[]).forEach(function(p){ (p.events||[]).forEach(function(e){ if(e && e.id && !remoteEvents.some(function(x){return x.id===e.id;})) remoteEvents.push(e); }); }); if(remoteEvents.length){ var keep=state.events.filter(function(e){return !remoteEvents.some(function(x){return x.id===e.id;});}); state.events=keep.concat(remoteEvents); } saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderNews(); dbMsg('✅ ' + faNum(count) + ' پروژه و ' + faNum(remoteEvents.length) + ' رویداد همگام شد', 'ok'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], blueprint:p.blueprint||null, events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPullAll() { if (!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی هم‌نام حفظ می‌شوند مگر اینکه نسخه سرور جدیدتر باشد.')) return; dbMsg('⏳ دریافت...'); qafFetch(DB_API.api + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (!d.success) { dbMsg('❌ خطا', 'err'); return; } var count = 0; (d.projects||[]).forEach(function(p){ var local = state.projects[p.id]; var remoteTs = Number(p.updatedAt || 0) * 1000; var localTs = Number(local && local.updatedAtMs || 0); if (!local || (Number(p.revision||0)>Number(local.serverRevision||0) && remoteTs > localTs)) { state.projects[p.id] = { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], blueprint:p.blueprint||null, serverRevision:Number(p.revision||1), createdAt:local && local.createdAt || nowStamp(), createdAtMs:local && local.createdAtMs || Date.now(), updatedAt:p.updatedAt ? new Date(remoteTs).toISOString() : nowStamp(), updatedAtMs:remoteTs || Date.now() }; count++; } state.modes[p.id] = p.mode || 'online'; }); var remoteEvents=[]; (d.projects||[]).forEach(function(p){ (p.events||[]).forEach(function(e){ if(e && e.id && !remoteEvents.some(function(x){return x.id===e.id;})) remoteEvents.push(e); }); }); if(remoteEvents.length){ var keep=state.events.filter(function(e){return !remoteEvents.some(function(x){return x.id===e.id;});}); state.events=keep.concat(remoteEvents); } saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderNews(); dbMsg('✅ ' + faNum(count) + ' پروژه و ' + faNum(remoteEvents.length) + ' رویداد همگام شد', 'ok'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
 function dbMigrateFromJson() { if (!confirm('پروژه‌های projects.json منتقل شوند؟')) return; qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'migrate_from_json' }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' منتقل شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
 function dbHealth() { dbMsg('⏳ بررسی...'); qafFetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) dbMsg('✅ MySQL ' + d.mysql_version + '<br>📦 ' + faNum(d.projects_count) + ' پروژه', 'ok'); else dbMsg('❌ خطا', 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
 function qafLogout(){
@@ -3718,9 +3729,25 @@ function qafLogout(){
 }
 function bindDbEvents() { ['dbSaveBtn','dbTestBtn','dbSetupBtn','dbPushAllBtn','dbPullAllBtn','dbMigrateBtn','dbHealthBtn'].forEach(function(id){ var el = $('#' + id); if (el && !el.__bound) { el.__bound = true; var fn = { dbSaveBtn:dbSaveConfig, dbTestBtn:dbTestConfig, dbSetupBtn:dbSetupTables, dbPushAllBtn:dbPushAll, dbPullAllBtn:dbPullAll, dbMigrateBtn:dbMigrateFromJson, dbHealthBtn:dbHealth }[id]; el.addEventListener('click', fn); } }); }
   var logout=$('#qafLogoutBtn');if(logout&&!logout.__bound){logout.__bound=true;logout.addEventListener('click',qafLogout);}
-function dbSyncProject(projectId) { if (!dbSyncEnabled) return; var p = state.projects[projectId]; if (!p) return; qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_project', project:{ id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events:state.events, mode: state.modes[p.id] || 'online' } }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { var chip = $('#projSaveChip'); if (chip) { chip.textContent = '☁️ همگام شد'; chip.style.color = 'var(--ok)'; } } }).catch(function(){}); }
-function dbSyncEnable() { dbSyncEnabled = true; }
-function dbHydrateRemote(){ if(!dbSyncEnabled || window.__qafRemoteHydrating) return; window.__qafRemoteHydrating=true; qafFetch(DB_API.api+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){ if(!d.success) return; var added=0, events=[]; (d.projects||[]).forEach(function(p){ var local=state.projects[p.id]; var rt=Number(p.updatedAt||0)*1000, lt=Number(local&&local.updatedAtMs||0); if(!local || rt>lt){ state.projects[p.id]={id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],createdAt:local&&local.createdAt||nowStamp(),createdAtMs:local&&local.createdAtMs||Date.now(),updatedAtMs:rt||Date.now(),updatedAt:rt?new Date(rt).toISOString():nowStamp()}; added++; } state.modes[p.id]=p.mode||'online'; (p.events||[]).forEach(function(e){if(e&&e.id&&!events.some(function(x){return x.id===e.id;}))events.push(e);}); }); if(events.length){var ids=events.map(function(e){return e.id;});state.events=state.events.filter(function(e){return ids.indexOf(e.id)<0;}).concat(events);} if(added||events.length){saveStateNow();renderProjList();renderStats();renderRecent();renderNews();} dbPushAll(); }).catch(function(e){console.warn('remote sync unavailable',e);}).finally(function(){window.__qafRemoteHydrating=false;}); }
+function dbSyncProject(projectId) {
+  if (!dbSyncEnabled || !navigator.onLine) return;
+  var p=state.projects[projectId]; if(!p || p.__syncing) return;
+  p.__syncing=true;
+  var sentAt=Number(p.updatedAtMs||Date.now()), expected=Number(p.serverRevision||0);
+  qafFetch(DB_API.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    action:'push_project',expected_revision:expected,
+    project:{id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],blueprint:p.blueprint||null,revision:expected,events:state.events,mode:state.modes[p.id]||'online'}
+  })}).then(function(r){return r.json().then(function(d){return {status:r.status,data:d};});}).then(function(x){
+    var d=x.data,live=state.projects[projectId]; if(!live)return;
+    if(d.success){live.serverRevision=Number(d.revision||expected+1);live.lastSyncedAt=Date.now();live.syncConflict=false;
+      if(Number(live.updatedAtMs||0)<=sentAt){var chip=$('#projSaveChip');if(chip){chip.textContent='☁️ همگام شد';chip.style.color='var(--ok)';}}
+      saveStateNow();
+    }else if(x.status===409&&d.conflict){live.syncConflict=true;live.remoteConflict=d.remote||null;saveStateNow();var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ تعارض همگام‌سازی؛ اطلاعات محلی حفظ شد';chip.style.color='var(--warn)';}toast('نسخه دیگری از این پروژه روی دستگاه/سرور تغییر کرده؛ نسخه محلی بازنویسی نشد. از بخش همگام‌سازی تعارض را بررسی کن.','warn');}
+    else throw new Error(d.message||d.error||'sync_failed');
+  }).catch(function(e){console.warn('project sync failed',e);var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ همگام‌سازی ناموفق؛ ذخیره محلی محفوظ است';chip.style.color='var(--warn)';}}).finally(function(){var live=state.projects[projectId];if(live)live.__syncing=false;});
+}
+function dbSyncEnable() { dbSyncEnabled = true; if(!window.__qafSyncPolling){window.__qafSyncPolling=true;window.addEventListener('online',dbHydrateRemote);window.addEventListener('focus',dbHydrateRemote);setInterval(function(){if(document.visibilityState==='visible'&&navigator.onLine)dbHydrateRemote();},30000);} }
+function dbHydrateRemote(){ if(!dbSyncEnabled || window.__qafRemoteHydrating) return; window.__qafRemoteHydrating=true; qafFetch(DB_API.api+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){ if(!d.success) return; var added=0, events=[]; (d.projects||[]).forEach(function(p){ var local=state.projects[p.id]; var rt=Number(p.updatedAt||0)*1000, lt=Number(local&&local.updatedAtMs||0); if(!local || (Number(p.revision||0)>Number(local.serverRevision||0) && rt>=lt)){ state.projects[p.id]={id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],blueprint:p.blueprint||null,serverRevision:Number(p.revision||1),createdAt:local&&local.createdAt||nowStamp(),createdAtMs:local&&local.createdAtMs||Date.now(),updatedAtMs:rt||Date.now(),updatedAt:rt?new Date(rt).toISOString():nowStamp()}; added++; } state.modes[p.id]=p.mode||'online'; (p.events||[]).forEach(function(e){if(e&&e.id&&!events.some(function(x){return x.id===e.id;}))events.push(e);}); }); if(events.length){var ids=events.map(function(e){return e.id;});state.events=state.events.filter(function(e){return ids.indexOf(e.id)<0;}).concat(events);} if(added||events.length){saveStateNow();renderProjList();renderStats();renderRecent();renderNews();} }).catch(function(e){console.warn('remote sync unavailable',e);}).finally(function(){window.__qafRemoteHydrating=false;}); }
 
 /* ═══════════════ BELL ═══════════════ */
 function openBell(){
@@ -3766,7 +3793,7 @@ function bindEvents(){
   $('#newProjBtnHome').addEventListener('click', function(){ openProjectModal(null); });
   $('#parseProjBtnHome').addEventListener('click', openParseModal);
   $('#allProjBtn').addEventListener('click', openSide);
-  $('#logBtn').addEventListener('click', function(){ switchView('history'); });
+  $('#logBtn').addEventListener('click', function(){ openSettings(); setTimeout(function(){ var t=$('#qafSettingsTabs [data-s="logs"]'); if(t)t.click(); },80); });
   $('#chartType').addEventListener('change', renderChart);
   $('#addProjHome').addEventListener('click', function(){ openProjectModal(null); });
   $('#addProjSide').addEventListener('click', function(){ closeSide(); setTimeout(function(){ openProjectModal(null); }, 250); });

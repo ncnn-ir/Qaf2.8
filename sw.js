@@ -3,7 +3,7 @@
    استراتژی: Cache First برای استاتیک، Network First برای API
    ============================================================ */
 
-const CACHE_VERSION = 'qaf-v29';
+const CACHE_VERSION = 'qaf-v31';
 const CACHE_STATIC  = CACHE_VERSION + '-static';
 const CACHE_DYNAMIC = CACHE_VERSION + '-dynamic';
 const CACHE_IMAGES  = CACHE_VERSION + '-images';
@@ -13,6 +13,8 @@ const STATIC_ASSETS = [
   './index.html',
   './manifest.json',
   './offline.html',
+  './qaf-blueprint.js',
+  './qaf-material.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',
   'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap'
