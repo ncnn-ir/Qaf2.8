@@ -9,7 +9,7 @@
 <link rel="icon" type="image/webp" href="https://ncnn.ir/oi/Qaf.webp">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="https://ncnn.ir/oi/Qaf.webp">
-<title>قاف ۲.۸ — استودیوی طراحی</title>
+<title>قاف ۲.۹ — استودیوی طراحی</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&family=Estedad:wght@400;500;600;700;800;900&family=Sahel:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -912,7 +912,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
             <div class="cal-head">ج</div>
           </div>
           <div class="cal-grid" id="newsGrid"></div>
-          <button class="btn btn-gho btn-sm w-full mt-10" id="newsTodayBtn">📍 امروز</button>
+          <div class="flex mt-10" style="gap:6px"><button class="btn btn-gho btn-sm" id="newsTodayBtn" style="flex:1">📍 امروز</button><button class="btn btn-gho btn-sm" id="exportCalendarBtn" style="flex:1">📤 خروجی تقویم</button><label class="btn btn-gho btn-sm" for="importCalendarInput" style="flex:1;cursor:pointer;text-align:center">📥 ورود تقویم</label><input id="importCalendarInput" type="file" accept=".ics,text/calendar" style="display:none"></div>
         </div>
         <div class="card" style="background:rgba(124,92,255,.05);box-shadow:none">
           <div class="between mb-10">
@@ -1534,7 +1534,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 
 var APP = {
   version: '2.9.0',
-  buildDate: new Date(2025, 0, 31),
+  buildDate: new Date(2026, 11, 4),
   updateDate: 'جمعه ۱۳ آذر ۱۴۰۵',
   developer: 'گروه هنری اقاقیا',
   author: 'حسن حاجی قاسمی',
@@ -2917,6 +2917,855 @@ function delEvent(id){
   addLog('حذف رویداد', e.title, e.title, '');
   saveState(); renderNews(); renderStats();
   closeModal('#eventModal'); toast('🗑️ حذف شد', 'warn');
+}
+
+/* ═══════════════ CALENDAR INTERCHANGE (ICS) ═══════════════ */
+function icsEscape(value){
+  return String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+}
+function icsUnescape(value){
+  return String(value||'').replace(/\\n/gi,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');
+}
+function exportCalendarICS(){
+  var rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Qaf//Calendar 2.9//FA','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  (state.events||[]).forEach(function(e){
+    if(!e || !e.id || !e.jy || !e.jm || !e.jd) return;
+    var d=JC.toGregorian(Number(e.jy),Number(e.jm),Number(e.jd));
+    var day=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    rows.push('BEGIN:VEVENT','UID:'+icsEscape(e.id)+'@qaf.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'));
+    if(e.allDay || !e.time) rows.push('DTSTART;VALUE=DATE:'+day);
+    else rows.push('DTSTART:'+day+'T'+String(e.time).replace(':','')+'00');
+    if(e.endTime && !e.allDay) rows.push('DTEND:'+day+'T'+String(e.endTime).replace(':','')+'00');
+    rows.push('SUMMARY:'+icsEscape(e.title),'DESCRIPTION:'+icsEscape(e.body||''),'END:VEVENT');
+  });
+  rows.push('END:VCALENDAR');
+  var blob=new Blob([rows.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='qaf-calendar-2.9.ics';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},3000);
+  toast('📅 فایل تقویم صادر شد','ok');
+}
+function importCalendarICS(file){
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var raw=String(reader.result||'').replace(/\r?\n[ \t]/g,'');
+      var blocks=raw.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g)||[],added=0;
+      blocks.forEach(function(block){
+        var get=function(key){var m=block.match(new RegExp('^'+key+'(?:;[^:]*)?:(.*)
+function bindTimeInput(input){
+  if (!input || input.__bound) return;
+  input.__bound = true;
+  input.addEventListener('input', function(e){
+    var v = e.target.value.replace(/[^\d:۰-۹]/g, '');
+    v = toEnNum(v);
+    var digits = v.replace(/:/g, '');
+    if (digits.length >= 2) {
+      var hh = digits.slice(0, 2), mm = digits.slice(2, 4);
+      if (parseInt(hh) > 23) hh = '23';
+      if (mm && parseInt(mm) > 59) mm = '59';
+      v = hh + (mm ? ':' + mm : '');
+      if (v.length === 2 && e.inputType === 'insertText') v += ':';
+    }
+    e.target.value = v;
+    if (v.length === 5) { var next = input.id === 'evTimeInput' ? $('#evEndTimeInput') : null; if (next) next.focus(); }
+  });
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Backspace' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') return;
+    if (e.key >= '0' && e.key <= '9') return;
+    if (e.key === ':' && input.value.indexOf(':') === -1 && input.value.length === 2) return;
+    e.preventDefault();
+  });
+}
+
+/* ═══════════════ HISTORY ═══════════════ */
+function renderHistory(){
+  var body = $('#histBody'); if (!body) return;
+  var sel = $('#histAction');
+  if (sel && sel.dataset.filled !== '1') {
+    var actions = [];
+    state.editLog.forEach(function(l){ if (actions.indexOf(l.action) === -1) actions.push(l.action); });
+    sel.innerHTML = '<option value="">همه عملیات</option>' + actions.map(function(a){ return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join('');
+    sel.dataset.filled = '1';
+    sel.addEventListener('change', function(){ histFilters.action = sel.value; renderHistory(); });
+  }
+  var list = state.editLog;
+  if (histFilters.q) list = list.filter(function(l){ return (l.action||'').toLowerCase().indexOf(histFilters.q) !== -1 || (l.detail||'').toLowerCase().indexOf(histFilters.q) !== -1; });
+  if (histFilters.action) list = list.filter(function(l){ return l.action === histFilters.action; });
+  if (histFilters.date) list = list.filter(function(l){ return (l.time||'').indexOf(histFilters.date) !== -1; });
+  if (!list.length) { body.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:20px">رکوردی نیست</td></tr>'; return; }
+  body.innerHTML = list.slice(0,200).map(function(l, i){ return '<tr><td data-label="#">' + faNum(i+1) + '</td><td data-label="تاریخ و ساعت" class="muted tiny">' + esc(l.time) + '</td><td data-label="عملیات"><b>' + esc(l.action) + '</b></td><td data-label="جزئیات">' + esc(l.detail) + '</td><td data-label="قبل" class="muted">' + esc(l.before||'—') + '</td><td data-label="بعد" class="muted">' + esc(l.after||'—') + '</td><td data-label="IP" class="muted tiny" style="font-family:var(--mono);direction:ltr">' + esc(l.ip||'—') + '</td></tr>'; }).join('');
+}
+
+/* ═══════════════ BACKUP ═══════════════ */
+function renderBackups(){
+  var body = $('#backupBody'); if (!body) return;
+  if (!state.backups.length) { body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">هنوز بک‌آپی نیست</td></tr>'; return; }
+  body.innerHTML = state.backups.map(function(b, i){
+    var size = sizeKB(JSON.stringify(b.projects)).toFixed(1);
+    var pc = Object.keys(b.projects||[]).length;
+    var nc = Object.values(b.projects||[]).reduce(function(a, p){ return a + allNodes(p.nodes||[]).length; }, 0);
+    return '<tr><td>' + faNum(i+1) + '</td><td class="muted tiny">' + esc((b.time||'').split('—')[0]) + '</td><td>' + faNum(size) + ' KB</td><td>' + faNum(pc) + '</td><td>' + faNum(nc) + '</td><td class="actions"><button class="btn btn-gho btn-xs" data-rst="' + i + '">↩️</button><button class="btn btn-gho btn-xs" data-dl="' + i + '">📥</button><button class="btn btn-gho btn-xs" data-rm="' + i + '" style="color:var(--err)">🗑️</button></td></tr>';
+  }).join('');
+  $$('[data-rst]', body).forEach(function(b){ b.addEventListener('click', function(){ restoreBak(Number(b.dataset.rst)); }); });
+  $$('[data-dl]', body).forEach(function(b){ b.addEventListener('click', function(){ downloadBak(Number(b.dataset.dl)); }); });
+  $$('[data-rm]', body).forEach(function(b){ b.addEventListener('click', function(){ var i = Number(b.dataset.rm); if (!confirm('حذف شود؟')) return; state.backups.splice(i, 1); addLog('حذف بک‌آپ', ''); saveState(); renderBackups(); toast('حذف شد', 'warn'); }); });
+}
+function restoreBak(i){
+  var b = state.backups[i]; if (!b) return;
+  var merge = $('#bakMergeInput') && $('#bakMergeInput').checked;
+  if (merge) { Object.entries(b.projects).forEach(function(entry){ state.projects[entry[0]] = entry[1]; }); addLog('ادغام بک‌آپ', b.time); toast('🔄 ادغام شد', 'info'); }
+  else { if (!confirm('بازگردانی کامل از «' + b.time + '»؟')) return; state.projects = JSON.parse(JSON.stringify(b.projects)); var ids = Object.keys(state.projects); state.activeProjectId = ids.length ? ids[0] : null; addLog('بازگردانی', b.time); toast('🔄 بازگردانی شد', 'info'); }
+  saveState(); renderProjList(); renderStats(); renderRecent(); renderBackups();
+}
+function downloadBak(i){
+  var b = state.backups[i]; if (!b) return;
+  var blob = new Blob([JSON.stringify(b.projects, null, 2)], { type:'application/json' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-backup-' + Date.now() + '.json'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+
+/* ═══════════════ ABOUT (ماه و ستاره داخل کادر) ═══════════════ */
+function renderAbout(){
+  var projects = Object.values(state.projects);
+  var all = 0, done = 0;
+  projects.forEach(function(p){ var s = countStats(p.nodes||[]); all += s.total; done += s.done; });
+  var storage = sizeKB(localStorage.getItem(STORE_KEY) || '').toFixed(1);
+  var days = Math.floor((new Date() - APP.buildDate) / 86400000);
+  var html = '';
+  html += '<div class="about-hero" id="aboutHero"><canvas id="aboutGalaxyCanvas"></canvas><div class="about-hero-content"><div class="logo-wrap"><div class="logo"><img src="https://ncnn.ir/oi/Qaf.webp" alt="قاف" onerror="this.parentElement.textContent=\'ق\'"></div></div><div class="about-hero-text"><h2>قاف</h2><p>استودیوی طراحی و ثبت پروژه</p><div class="about-hero-balloons"><span class="chip gold">v' + faNum(APP.version) + '</span><span class="chip">' + faNum(days) + ' روز</span><span class="chip">' + esc(APP.location) + '</span></div></div></div></div>';
+  html += '<div class="about-stats-row"><div class="about-stat"><div class="n">' + faNum(projects.length) + '</div><div class="l">پروژه</div></div><div class="about-stat"><div class="n">' + faNum(all) + '</div><div class="l">آیتم</div></div><div class="about-stat"><div class="n" style="color:var(--ok)">' + faNum(done) + '</div><div class="l">اجرا</div></div><div class="about-stat"><div class="n" style="color:var(--warn)">' + faNum(all - done) + '</div><div class="l">مانده</div></div></div>';
+  html += '<div class="section-label">📅 اطلاعات پروژه</div>';
+  html += '<table class="info-mini"><tbody>';
+  html += '<tr><td class="k">سازنده</td><td class="v">' + esc(APP.developer) + '</td></tr>';
+  html += '<tr><td class="k">توسعه</td><td class="v">' + esc(APP.author) + '</td></tr>';
+  html += '<tr><td class="k">نسخه</td><td class="v">' + faNum(APP.version) + ' — ' + esc(APP.updateDate) + '</td></tr>';
+  html += '<tr><td class="k">سن پروژه</td><td class="v">' + faNum(days) + ' روز</td></tr>';
+  html += '<tr><td class="k">محل</td><td class="v">' + esc(APP.location) + '</td></tr>';
+  html += '<tr><td class="k">حجم داده</td><td class="v">' + faNum(storage) + ' کیلوبایت</td></tr>';
+  html += '</tbody></table>';
+  html += '<div class="section-label mt-14" style="display:flex;align-items:center;justify-content:space-between"><span>📜 تاریخچه بروزرسانی‌ها</span><button class="btn btn-pri btn-xs" id="addUpdateBtn">➕ ثبت جدید</button></div><div id="updatesList"></div>';
+  html += '<div class="section-label mt-14">📞 پشتیبانی</div><div class="contact-row"><div class="contact-mini" id="abContactBtn">📞 تماس</div><div class="contact-mini" id="abSiteBtn">🌐 سایت</div></div>';
+  $('#aboutContent').innerHTML = html;
+  renderUpdates();
+  $('#addUpdateBtn').onclick = function(){ openUpdateModal(null); };
+  $('#abContactBtn').onclick = openContact;
+  $('#abSiteBtn').onclick = function(){ window.open('https://' + APP.site, '_blank'); };
+  setTimeout(initAboutGalaxy, 80);
+}
+function initAboutGalaxy(){
+  var canvas = $('#aboutGalaxyCanvas');
+  if (!canvas) return;
+  var parent = canvas.parentElement;
+  var rect = parent.getBoundingClientRect();
+  var W = Math.max(rect.width, 200);
+  var H = Math.max(rect.height, 120);
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  var layers = [
+    { count:120, minR:.12, maxR:.42, speed:.005, alpha:.35, hue:[210,260], sat:[30,60] },
+    { count:70, minR:.42, maxR:.85, speed:.010, alpha:.6, hue:[210,270], sat:[30,70] },
+    { count:30, minR:.9, maxR:1.5, speed:.018, alpha:.9, hue:[220,280], sat:[40,80] },
+    { count:8, minR:1.6, maxR:2.4, speed:.028, alpha:1, hue:[200,300], sat:[20,90] }
+  ];
+  var stars = [];
+  layers.forEach(function(L, li){
+    for (var i = 0; i < L.count; i++) {
+      var hue = L.hue[0] + Math.random() * (L.hue[1] - L.hue[0]);
+      var sat = L.sat[0] + Math.random() * (L.sat[1] - L.sat[0]);
+      stars.push({ x: Math.random() * W, y: Math.random() * H, r: L.minR + Math.random() * (L.maxR - L.minR), a: Math.random() * Math.PI * 2, speed: L.speed * (0.6 + Math.random() * 0.8), alpha: L.alpha, layer: li, hue: hue, sat: sat, hasCross: li >= 2 && Math.random() > 0.4, crossSize: li >= 3 ? 4.5 : 3 });
+    }
+  });
+  /* ✨ ماه داخل کادر */
+  var moon = { baseX: W * 0.78, baseY: H * 0.35, r: Math.max(38, Math.min(W, H) * 0.28), phase: Math.random() * Math.PI * 2, orbit: 5 };
+  var mx = 0, my = 0, tx = 0, ty = 0;
+  var sens = (state.settings.gyroSensitivity || 50) / 50;
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    /* Nebulae */
+    [{ x:W*.2, y:H*.3, r:W*.5, color:'rgba(139,124,247,.18)' }, { x:W*.6, y:H*.75, r:W*.5, color:'rgba(34,184,207,.1)' }].forEach(function(n){
+      var ng = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+      ng.addColorStop(0, n.color); ng.addColorStop(1, 'transparent');
+      ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+    });
+    /* Milky way */
+    ctx.save(); ctx.translate(W/2, H/2); ctx.rotate(-.4); ctx.translate(-W/2, -H/2);
+    var mw = ctx.createLinearGradient(0, H*.2, W, H*.8);
+    mw.addColorStop(0, 'rgba(80,60,140,0)'); mw.addColorStop(.5, 'rgba(120,100,200,.1)'); mw.addColorStop(1, 'rgba(80,60,140,0)');
+    ctx.fillStyle = mw; ctx.fillRect(-W * .3, H * .15, W * 1.6, H * .4); ctx.restore();
+    /* Moon inside the box */
+    moon.phase += .0007;
+    var mxx = moon.baseX + Math.sin(moon.phase) * moon.orbit + mx * .18;
+    var myy = moon.baseY + Math.cos(moon.phase * .7) * moon.orbit * .4 + my * .18;
+    var mr = moon.r;
+    var halo = ctx.createRadialGradient(mxx, myy, 0, mxx, myy, mr * 6);
+    halo.addColorStop(0, 'rgba(220,228,245,.22)'); halo.addColorStop(.15, 'rgba(210,220,238,.12)'); halo.addColorStop(.4, 'rgba(190,205,230,.055)'); halo.addColorStop(1, 'transparent');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mxx, myy, mr * 6, 0, Math.PI * 2); ctx.fill();
+    var moonGrad = ctx.createRadialGradient(mxx - mr * .4, myy - mr * .4, 0, mxx, myy, mr);
+    moonGrad.addColorStop(0, '#fff'); moonGrad.addColorStop(.32, '#e8edf5'); moonGrad.addColorStop(.68, '#cbd3df'); moonGrad.addColorStop(.9, '#aeb8c8'); moonGrad.addColorStop(1, '#7f8a9d');
+    ctx.fillStyle = moonGrad; ctx.beginPath(); ctx.arc(mxx, myy, mr, 0, Math.PI * 2); ctx.fill();
+    /* Craters */
+    [{ dx:.35, dy:-.3, r:.24, a:.35 }, { dx:-.3, dy:.38, r:.18, a:.30 }, { dx:.2, dy:.45, r:.16, a:.28 }, { dx:-.5, dy:-.22, r:.15, a:.26 }, { dx:.48, dy:.3, r:.12, a:.24 }, { dx:-.15, dy:-.5, r:.14, a:.28 }, { dx:.6, dy:-.15, r:.10, a:.22 }, { dx:-.6, dy:.2, r:.11, a:.24 }, { dx:.05, dy:.6, r:.09, a:.20 }].forEach(function(c){
+      ctx.beginPath(); ctx.arc(mxx + c.dx * mr, myy + c.dy * mr, c.r * mr, 0, Math.PI * 2); ctx.fillStyle = 'rgba(170,160,145,' + c.a + ')'; ctx.fill();
+      ctx.beginPath(); ctx.arc(mxx + c.dx * mr, myy + c.dy * mr, c.r * mr * 1.05, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,245,' + (c.a * .4) + ')'; ctx.lineWidth = .8; ctx.stroke();
+    });
+    /* Moon shadow */
+    var shadow = ctx.createRadialGradient(mxx + mr * .7, myy + mr * .7, 0, mxx + mr * .7, myy + mr * .7, mr * 2.2);
+    shadow.addColorStop(0, 'rgba(0,0,0,.5)'); shadow.addColorStop(.5, 'rgba(0,0,0,.15)'); shadow.addColorStop(1, 'transparent');
+    ctx.save(); ctx.beginPath(); ctx.arc(mxx, myy, mr, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = shadow; ctx.fillRect(mxx - mr * 2, myy - mr * 2, mr * 4, mr * 4); ctx.restore();
+    ctx.beginPath(); ctx.arc(mxx, myy, mr - 1, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,245,.32)'; ctx.lineWidth = 1.5; ctx.stroke();
+    /* Stars */
+    stars.forEach(function(s){
+      s.a += s.speed * .05;
+      var twinkle = .55 + Math.abs(Math.sin(s.a)) * .45;
+      var alpha = s.alpha * twinkle;
+      var px = s.x + mx * (.08 + s.layer * .06);
+      var py = s.y + my * (.08 + s.layer * .06);
+      if (s.layer >= 2) {
+        var glow = ctx.createRadialGradient(px, py, 0, px, py, s.r * 6);
+        glow.addColorStop(0, 'hsla(' + s.hue + ',' + s.sat + '%,88%,' + (alpha * .6) + ')');
+        glow.addColorStop(.5, 'hsla(' + s.hue + ',' + s.sat + '%,85%,' + (alpha * .15) + ')');
+        glow.addColorStop(1, 'transparent');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(px, py, s.r * 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(px, py, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'hsla(' + s.hue + ',' + s.sat + '%,' + (80 + s.layer * 3) + '%,' + alpha + ')'; ctx.fill();
+      if (s.hasCross) {
+        ctx.strokeStyle = 'hsla(' + s.hue + ',' + s.sat + '%,95%,' + (alpha * .7) + ')'; ctx.lineWidth = .7;
+        ctx.beginPath(); ctx.moveTo(px - s.r * s.crossSize, py); ctx.lineTo(px + s.r * s.crossSize, py); ctx.moveTo(px, py - s.r * s.crossSize); ctx.lineTo(px, py + s.r * s.crossSize); ctx.stroke();
+      }
+    });
+    mx += (tx - mx) * .08; my += (ty - my) * .08;
+    if (Math.abs(tx - mx) > .03 || Math.abs(ty - my) > .03) galaxyRaf = requestAnimationFrame(draw);
+    else galaxyRaf = null;
+  }
+  draw();
+  function handleOrientation(e){ tx = (e.gamma || 0) * 4.5 * sens; ty = (e.beta || 0) * 3.2 * sens; if (!galaxyRaf) galaxyRaf = requestAnimationFrame(draw); }
+  function handleMotion(e){ var acc = e.accelerationIncludingGravity || {}; tx = (acc.x || 0) * 6 * sens; ty = (acc.y || 0) * 5 * sens; if (!galaxyRaf) galaxyRaf = requestAnimationFrame(draw); }
+  if (window.DeviceOrientationEvent) {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      document.body.addEventListener('touchstart', function ask(){ DeviceOrientationEvent.requestPermission().then(function(p){ if (p === 'granted') window.addEventListener('deviceorientation', handleOrientation); }).catch(function(){}); document.body.removeEventListener('touchstart', ask); }, { once:true, passive:true });
+    }
+    window.addEventListener('deviceorientation', handleOrientation);
+  }
+  if (window.DeviceMotionEvent) window.addEventListener('devicemotion', handleMotion);
+  parent.addEventListener('mousemove', function(e){ var r = parent.getBoundingClientRect(); tx = (e.clientX - r.left - r.width / 2) * .5 * sens; ty = (e.clientY - r.top - r.height / 2) * .5 * sens; if (!galaxyRaf) galaxyRaf = requestAnimationFrame(draw); });
+}
+
+/* ═══════════════ UPDATES ═══════════════ */
+function renderUpdates(){
+  var box = $('#updatesList'); if (!box) return;
+  if (!state.updates.length) { box.innerHTML = '<div class="empty">بروزرسانی ثبت نشده</div>'; return; }
+  var rows = state.updates.map(function(u){
+    var isCurrent = u.code === APP.version;
+    var bgStyle = isCurrent ? 'linear-gradient(135deg,var(--ok),#0d8a61)' : 'linear-gradient(135deg,var(--pri),var(--pri2))';
+    var body = (u.items||[]).length ? '<ul>' + u.items.map(function(it){ return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' : '<span class="muted tiny">جزئیاتی ثبت نشده</span>';
+    return '<tr class="upd-main" data-uid="' + u.id + '"><td style="text-align:center"><span class="upd-arrow">▸</span></td><td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-family:var(--mono);font-size:.6rem;font-weight:800;background:' + bgStyle + ';color:#fff">v' + esc(u.code) + '</span></td><td class="muted" style="font-size:.65rem">' + esc(u.date || '—') + '</td><td>' + esc(u.title || 'بروزرسانی') + '</td><td class="actions"><button class="btn btn-gho btn-xs" data-edit-upd="' + u.id + '">✏️</button><button class="btn btn-gho btn-xs" data-del-upd="' + u.id + '" style="color:var(--err)">🗑️</button></td></tr>' + '<tr class="upd-body"><td colspan="5" class="upd-body-cell"><div>' + body + '</div></td></tr>';
+  }).join('');
+  box.innerHTML = '<table class="updates-table"><thead><tr><th style="width:28px"></th><th style="width:74px">نسخه</th><th style="width:86px">تاریخ</th><th>عنوان</th><th style="width:80px">عملیات</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  $$('.upd-main', box).forEach(function(row){
+    row.addEventListener('click', function(e){
+      if (e.target.closest('button')) return;
+      var body = row.nextElementSibling;
+      var arrow = row.querySelector('.upd-arrow');
+      var inner = body ? body.querySelector('.upd-body-cell > div') : null;
+      if (!inner) return;
+      var isOpen = inner.classList.contains('open');
+      if (isOpen) { inner.classList.remove('open'); inner.style.maxHeight = '0'; arrow.style.transform = 'rotate(0)'; }
+      else { inner.classList.add('open'); inner.style.maxHeight = '900px'; arrow.style.transform = 'rotate(90deg)'; }
+    });
+  });
+  $$('[data-edit-upd]', box).forEach(function(b){ b.addEventListener('click', function(e){ e.stopPropagation(); openUpdateModal(b.dataset.editUpd); }); });
+  $$('[data-del-upd]', box).forEach(function(b){ b.addEventListener('click', function(e){ e.stopPropagation(); if (!confirm('حذف شود؟')) return; state.updates = state.updates.filter(function(x){ return x.id !== b.dataset.delUpd; }); saveState(); renderUpdates(); toast('حذف شد', 'warn'); }); });
+}
+function openUpdateModal(id){
+  editingUpdateId = id || null;
+  if (id) {
+    var u = state.updates.find(function(x){ return x.id === id; }); if (!u) return;
+    $('#updateModalTitle').innerHTML = '✏️ ویرایش <button class="modal-close" data-close>✕</button>';
+    $('#updCodeInput').value = u.code || ''; $('#updDateInput').value = u.date || ''; $('#updTitleInput').value = u.title || ''; $('#updItemsInput').value = (u.items||[]).join('\n');
+    $('#delUpdBtn').classList.remove('hidden');
+  } else {
+    $('#updateModalTitle').innerHTML = '➕ ثبت بروزرسانی <button class="modal-close" data-close>✕</button>';
+    $('#updCodeInput').value = APP.version; $('#updDateInput').value = APP.updateDate; $('#updTitleInput').value = ''; $('#updItemsInput').value = '';
+    $('#delUpdBtn').classList.add('hidden');
+  }
+  bindCloseBtns($('#updateModal'));
+  openModal('#updateModal');
+}
+function saveUpdate(){
+  var code = $('#updCodeInput').value.trim(); if (!code) { toast('کد نسخه الزامی', 'err'); return; }
+  var date = $('#updDateInput').value.trim();
+  var title = $('#updTitleInput').value.trim();
+  var items = $('#updItemsInput').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+  if (editingUpdateId) { var u = state.updates.find(function(x){ return x.id === editingUpdateId; }); if (u) { u.code = code; u.date = date; u.title = title; u.items = items; } addLog('ویرایش بروزرسانی', code); }
+  else { state.updates.unshift({ id:uid('u'), code:code, date:date, title:title, items:items }); addLog('ثبت بروزرسانی', code); }
+  state.updates.sort(function(a, b){ return compareVersions(b.code, a.code); });
+  saveState(); renderUpdates();
+  closeModal('#updateModal'); toast('✅ ذخیره شد', 'ok');
+}
+
+/* ═══════════════ CONTACT ═══════════════ */
+function openContact(){
+  bindCloseBtns($('#contactModal'));
+  $('#caPhone').onclick = function(){ location.href = 'tel:' + APP.phone; };
+  $('#caSms').onclick = function(){ location.href = 'sms:' + APP.phone; };
+  $('#caSite').onclick = function(){ window.open('https://' + APP.site, '_blank'); };
+  var msgInput = $('#contactMsgInput');
+  $('#sendSmsBtn').onclick = function(){ var msg = (msgInput.value || '').trim() || 'سلام از قاف'; location.href = 'sms:' + APP.phone + '?body=' + encodeURIComponent(msg); };
+  $('#sendMailBtn').onclick = function(){ var msg = (msgInput.value || '').trim() || 'سلام'; location.href = 'mailto:' + APP.email + '?subject=' + encodeURIComponent('پیام از قاف') + '&body=' + encodeURIComponent(msg); };
+  $('#sendTgBtn').onclick = function(){ var msg = (msgInput.value || '').trim() || 'سلام از قاف'; window.open('https://t.me/share/url?url=' + encodeURIComponent('https://' + APP.site) + '&text=' + encodeURIComponent(msg), '_blank'); };
+  $('#sendWaBtn').onclick = function(){ var msg = (msgInput.value || '').trim() || 'سلام از قاف'; window.open('https://wa.me/98' + APP.phone.replace(/^0/, '') + '?text=' + encodeURIComponent(msg), '_blank'); };
+  $('#addContactBtn').onclick = addToContacts;
+  openModal('#contactModal');
+}
+function addToContacts(){
+  var vcard = [
+    'BEGIN:VCARD','VERSION:3.0',
+    'N:حاجی قاسمی;حسن;;;','FN:حسن حاجی قاسمی',
+    'ORG:گروه هنری اقاقیا','TITLE:گوینده، برنامه‌نویس و طراح',
+    'TEL;TYPE=CELL,VOICE:+989364481442','TEL;TYPE=CELL,VOICE:09364481442',
+    'EMAIL;TYPE=WORK,INTERNET:ncnn.ir@gmail.com','URL:https://ncnn.ir',
+    'BDAY:1993-02-01',
+    'ADR;TYPE=HOME;CHARSET=UTF-8:;;خ نگارستان یک پلاک ۳۰;نیشابور;خراسان رضوی;;ایران',
+    'ADR;TYPE=WORK;CHARSET=UTF-8:;;HXJ+589;نیشابور;خراسان رضوی;;ایران',
+    'NOTE:شروع پروژه: 2026/2/1',
+    'REV:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+    'END:VCARD'
+  ].join('\r\n');
+  var blob = new Blob(['\ufeff' + vcard], { type:'text/vcard;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href = url; a.download = 'hassan-haghighi.vcf';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+  toast('📥 فایل مخاطب دانلود شد', 'ok');
+}
+
+/* ═══════════════ EXPORT ═══════════════ */
+function exportForAI(){
+  var p = state.projects[state.activeProjectId]; if (!p) return;
+  var txt = '# پروژه: ' + p.name + '\n\n' + '## توضیحات\n' + (p.description || '—') + '\n\n';
+  var st = countStats(p.nodes||[]);
+  txt += '## اطلاعات\n- کل: ' + st.total + '\n- اجرا: ' + st.done + '\n- مانده: ' + st.open + '\n\n## ساختار\n\n';
+  function walk(nodes, prefix){ nodes.forEach(function(n, i){ var num = prefix ? prefix + '.' + (i+1) : String(i+1); txt += num + '. ' + (n.done ? '[x]' : '[ ]') + ' ' + n.title + '\n'; if (n.desc) txt += '   @توضیحات: ' + n.desc + '\n'; if (n.est) txt += '   {ساعت:' + n.est + '}\n'; if (n.children && n.children.length) walk(n.children, num); }); }
+  walk(p.nodes||[], '');
+  $('#exportAiText').value = txt;
+  bindCloseBtns($('#exportAiModal'));
+  $('#copyAiExport').onclick = function(){ copyText(txt, 'کپی شد'); };
+  $('#downloadAiExport').onclick = function(){ var blob = new Blob([txt], { type:'text/markdown;charset=utf-8' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-' + p.name + '-ai.md'; a.click(); };
+  openModal('#exportAiModal');
+}
+function exportFullHTML(){
+  var p = state.projects[state.activeProjectId]; if (!p) return;
+  var st = countStats(p.nodes||[]);
+  function renderNode(n, path, depth){
+    var numStr = path.join('.');
+    var hasChildren = n.children && n.children.length;
+    var nodeId = 'n_' + Math.random().toString(36).slice(2, 9);
+    var previewBtn = n.code ? '<button class="node-preview-btn" data-preview="' + nodeId + '">👁 پیش‌نمایش</button>' : '';
+    var codeSource = n.code ? '<div class="node-code-source" style="display:none">' + esc(n.code) + '</div>' : '';
+    var codeBlock = n.code ? '<details class="node-code-details"><summary>📝 کد</summary><div class="node-code">' + esc(n.code) + '</div></details>' : '';
+    var descBlock = n.desc ? '<div class="node-desc">' + esc(n.desc) + '</div>' : '';
+    var estTag = n.est ? '<span class="node-est">⏱ ' + faNum(n.est) + ' ساعت</span>' : '';
+    var childrenHTML = hasChildren ? '<div class="children">' + n.children.map(function(c, i){ return renderNode(c, path.concat([i+1]), depth+1); }).join('') + '</div>' : '';
+    return '<div class="node ' + (n.done ? 'done' : '') + '" data-node="' + nodeId + '"><div class="node-head ' + (n.done ? 'done' : '') + '" data-toggle="1"><span class="node-num">' + faNum(numStr) + '</span><span class="node-title">' + (n.done ? '✅ ' : '⭕ ') + esc(n.title) + '</span>' + estTag + previewBtn + '</div><div class="node-body">' + codeSource + descBlock + codeBlock + childrenHTML + '</div></div>';
+  }
+  var nodesHTML = (p.nodes||[]).map(function(n, i){ return renderNode(n, [i+1], 0); }).join('') || '<div class="empty">آیتمی ثبت نشده</div>';
+  var styleLines = [':root{--pri:#7c5cff;--bg:#0b0d18;--panel:rgba(24,28,46,.7);--text:#eef1fa;--muted:#a4a9c9;--border:rgba(255,255,255,.09);--ok:#20c997;--warn:#ffc078}', '*{margin:0;padding:0;box-sizing:border-box}', 'body{font-family:Vazirmatn,sans-serif;background:#0b0d18;color:var(--text);padding:20px;direction:rtl;line-height:1.8}', 'h1{color:var(--pri);font-size:1.6rem;margin-bottom:8px}', 'h2{color:var(--pri);font-size:1.15rem;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}', '.chip{display:inline-block;padding:2px 10px;border-radius:30px;font-size:.68rem;font-weight:700;background:rgba(124,92,255,.15);border:1px solid var(--border);color:var(--pri);margin-inline-end:4px}', '.chip.ok{background:rgba(32,201,151,.16);color:var(--ok)}.chip.warn{background:rgba(255,192,120,.16);color:var(--warn)}', '.node{margin-bottom:10px;border-radius:12px;background:var(--panel);border:1px solid var(--border);overflow:hidden}', '.node-head{padding:10px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}', '.node-head.done{background:rgba(32,201,151,.08)}', '.node-num{font-family:monospace;font-size:.68rem;color:var(--pri);font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(124,92,255,.15)}', '.node-title{flex:1;font-weight:700;font-size:.88rem}', '.node.done .node-title{text-decoration:line-through;opacity:.6}', '.node-est{font-size:.62rem;color:var(--muted)}', '.node-preview-btn{padding:4px 12px;border:1.5px solid var(--pri);border-radius:20px;background:rgba(124,92,255,.12);color:var(--pri);font-family:inherit;font-size:.68rem;font-weight:800;cursor:pointer}', '.node-body{max-height:0;overflow:hidden;transition:max-height .4s;padding:0 14px}', '.node.open .node-body{max-height:8000px;padding:10px 14px 14px}', '.node-desc{padding:10px;background:rgba(124,92,255,.06);border-radius:8px;border-inline-start:3px solid var(--pri);font-size:.78rem;color:var(--muted);margin-bottom:8px}', '.node-code{padding:10px;font-family:monospace;font-size:.68rem;direction:ltr;text-align:left;overflow-x:auto;white-space:pre;color:#e0e0e0;max-height:400px}', '.children{padding-inline-start:20px;border-inline-start:2px dashed var(--border);margin-top:8px}', '.preview-modal{position:fixed;inset:0;z-index:9999;background:rgba(8,9,20,.85);display:none;align-items:center;justify-content:center;padding:16px}', '.preview-modal.open{display:flex}', '.preview-modal .box{width:100%;max-width:960px;height:85vh;background:#0b0d18;border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column}', '.preview-modal iframe{flex:1;border:1px solid var(--border);border-radius:12px;background:#fff;width:100%}'];
+  var S = String.fromCharCode(60), E = String.fromCharCode(62);
+  var html = '';
+  html += '<!DOCTYPE html>\n<html lang="fa" dir="rtl"><head><meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + esc(p.name) + ' — قاف</title>\n<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">\n<style>\n' + styleLines.join('\n') + '\n</style>\n</head><body>\n';
+  html += '<h1>' + esc(p.name) + '</h1>\n<div style="color:var(--muted);font-size:.78rem;margin-bottom:14px">\n<span class="chip">v' + faNum(APP.version) + '</span>\n<span class="chip">' + faNum(st.total) + ' آیتم</span>\n<span class="chip ok">' + faNum(st.done) + ' اجرا</span>\n<span class="chip warn">' + faNum(st.open) + ' مانده</span></div>\n';
+  if (p.description) html += '<div class="node-desc">' + esc(p.description) + '</div>\n';
+  html += '<h2>📋 ساختار پروژه</h2>\n' + nodesHTML + '\n';
+  html += '<div class="preview-modal" id="previewModal"><div class="box"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:10px"><strong id="previewTitle" style="color:var(--pri);flex:1">پیش‌نمایش</strong><button onclick="document.getElementById(\'previewModal\').classList.remove(\'open\')" style="padding:6px 14px;border:none;border-radius:50px;background:rgba(229,50,45,.15);color:#ff8787;cursor:pointer;font-family:inherit">✕ بستن</button></div><iframe id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe></div></div>\n';
+  html += '<div style="text-align:center;padding:20px;color:var(--muted);margin-top:30px;font-size:.72rem">صادرشده از قاف ' + faNum(APP.version) + ' · ' + esc(APP.developer) + '</div>\n';
+  html += S + 'script' + E + '\n';
+  html += 'document.querySelectorAll("[data-toggle]").forEach(function(h){h.addEventListener("click",function(e){if(e.target.closest(".node-preview-btn"))return;this.parentElement.classList.toggle("open");});});\n';
+  html += 'document.querySelectorAll(".node-preview-btn").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();var id=this.getAttribute("data-preview");var node=document.querySelector(\'[data-node="\'+id+\'"]\');if(!node)return;var src=node.querySelector(".node-code-source");if(!src)return;document.getElementById("previewFrame").srcdoc=src.textContent;var t=node.querySelector(".node-title");document.getElementById("previewTitle").textContent="پیش‌نمایش: "+(t?t.textContent:"");document.getElementById("previewModal").classList.add("open");});});\n';
+  html += 'document.querySelectorAll(".node").forEach(function(n){n.classList.add("open");});\n';
+  html += S + '/script' + E + '\n</body></html>';
+  $('#exportHtmlText').value = html;
+  bindCloseBtns($('#exportHtmlModal'));
+  $('#copyHtmlExport').onclick = function(){ copyText(html, 'کپی شد'); };
+  $('#downloadHtmlExport').onclick = function(){ var blob = new Blob([html], { type:'text/html;charset=utf-8' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = p.name.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_') + '-qaf.html'; a.click(); };
+  openModal('#exportHtmlModal');
+}
+
+/* ═══════════════ PARSE ═══════════════ */
+function parseStructureText(text){
+  var codeBlocks = [];
+  text = text.replace(/<کد>([\s\S]*?)<\/کد>|<كود>([\s\S]*?)<\/كود>/g, function(m, a, b){ var idx = codeBlocks.length; codeBlocks.push((a || b || '').trim()); return '__QAFCODE_' + idx + '__'; });
+  text = text.replace(/<code>([\s\S]*?)<\/code>/gi, function(m, c){ var idx = codeBlocks.length; codeBlocks.push(c.trim()); return '__QAFCODE_' + idx + '__'; });
+  var lines = text.split('\n');
+  var mergedLines = [];
+  for (var i = 0; i < lines.length; i++) {
+    var rawLine = lines[i];
+    var trimmed = rawLine.trim();
+    if (/^__QAFCODE_\d+__$/.test(trimmed) && mergedLines.length > 0) {
+      var prev = mergedLines[mergedLines.length - 1];
+      if (/^\s*[-*]\s+/.test(prev) || /__QAFCODE_\d+__/.test(prev)) { mergedLines[mergedLines.length - 1] = prev.replace(/\s+$/, '') + ' ' + trimmed; continue; }
+    }
+    mergedLines.push(rawLine);
+  }
+  lines = mergedLines;
+  var nodes = [];
+  var stack = [{ children:nodes, indent:-1 }];
+  var projectName = 'پروژه بدون نام';
+  for (var li = 0; li < lines.length; li++) {
+    var line = lines[li].replace(/\s+$/, '');
+    if (!line.trim()) continue;
+    if (/^#\s+/.test(line) && projectName === 'پروژه بدون نام') { projectName = line.replace(/^#\s+/, '').trim(); continue; }
+    var m = line.match(/^(\s*)[-*]\s+(.+)$/);
+    if (!m) continue;
+    var indent = m[1].length;
+    var content = m[2].trim();
+    var done = false, est = null, color = '', code = null, desc = '';
+    var codePh = content.match(/__QAFCODE_(\d+)__/);
+    if (codePh) { code = codeBlocks[parseInt(codePh[1])] || ''; content = content.replace(/__QAFCODE_\d+__/g, '').trim(); }
+    var descMatch = content.match(/@توضیحات\s*:\s*(.+)$/);
+    if (descMatch) { desc = descMatch[1].trim(); content = content.replace(descMatch[0], '').trim(); }
+    if (/\[x\]|\[✓\]/i.test(content)) { done = true; content = content.replace(/\[x\]|\[✓\]/gi, '').trim(); }
+    else content = content.replace(/\[\s*\]/g, '').trim();
+    var estM = content.match(/\{ساعت\s*:\s*([\d.۰-۹]+)\}/);
+    if (estM) { est = parseFloat(toEnNum(estM[1])); content = content.replace(estM[0], '').trim(); }
+    var colM = content.match(/\{رنگ\s*:\s*([^\}]+)\}/);
+    if (colM) { var c = colM[1].trim(); var map = { 'طلایی':'pri','gold':'pri','بنفش':'pri','فیروزه':'cyan','cyan':'cyan','نارنجی':'warn','قرمز':'err','صورتی':'pink','لیمویی':'lime' }; color = map[c] || ''; content = content.replace(colM[0], '').trim(); }
+    content = content.replace(/\{[^\}]+\}/g, '').trim();
+    var node = { id:uid('n'), title:content, desc:desc, code:code, done:done, est:est, color:color, createdAt:nowStamp(), updatedAt:nowStamp(), doneAt:done ? nowStamp() : null, children:[] };
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+    stack[stack.length - 1].children.push(node);
+    stack.push({ children:node.children, indent:indent });
+  }
+  return { name:projectName, nodes:nodes };
+}
+function renderParsePreview(text){
+  var box = $('#parsePreview'); if (!box) return;
+  if (!text.trim()) { box.innerHTML = '<span class="muted">متن را وارد کنید...</span>'; return; }
+  try {
+    var parsed = parseStructureText(text);
+    var html = '<div style="color:var(--pri);font-weight:800;margin-bottom:8px">📁 ' + esc(parsed.name) + '</div>';
+    function walk(nodes, depth){
+      nodes.forEach(function(n){
+        var col = depth === 0 ? 'var(--pri)' : depth === 1 ? 'var(--cyan)' : 'var(--gold)';
+        var done = n.done ? ' <span style="color:var(--ok)">[x]</span>' : '';
+        var est = n.est ? ' <span style="color:var(--warn)">{ساعت:' + faNum(n.est) + '}</span>' : '';
+        var codeTag = n.code ? ' <span style="color:var(--gold)">[HTML]</span>' : '';
+        var desc = n.desc ? ' <span style="color:var(--content-muted);font-size:.65rem">@' + esc(n.desc.slice(0, 40)) + '</span>' : '';
+        html += '<div style="color:' + col + ';padding-inline-start:' + (depth * 20) + 'px">' + (depth ? '└─ ' : '') + esc(n.title) + done + est + codeTag + desc + '</div>';
+        if (n.children && n.children.length) walk(n.children, depth + 1);
+      });
+    }
+    walk(parsed.nodes, 0);
+    html += '<div style="margin-top:10px;color:var(--content-muted);font-size:.68rem">📊 ' + faNum(allNodes(parsed.nodes).length) + ' آیتم</div>';
+    box.innerHTML = html;
+  } catch(e){ box.innerHTML = '<span style="color:var(--err)">خطا: ' + esc(e.message) + '</span>'; }
+}
+function openParseModal(){
+  $('#parseInput').value = '';
+  $('#parsePreview').innerHTML = '<span class="muted">متن را وارد کنید...</span>';
+  bindCloseBtns($('#parseModal'));
+  $('#copyParseHelpBtn').onclick = function(){ copyText($('#parseHelpContent').innerText, 'قوانین کپی شد'); };
+  $('#copyExampleBtn').onclick = function(){
+    var example = '# طراحی سایت فروشگاهی\n\n- راه‌اندازی محیط {ساعت:2} @توضیحات: نصب Node و ابزارها\n  - انتخاب فریم‌ورک {ساعت:1}\n  - ساختار پوشه‌ها {ساعت:0.5}\n- طراحی صفحه اصلی {ساعت:8} {رنگ:gold}\n  - هدر و منو [x] {ساعت:2}\n  - بنر اصلی {ساعت:3}\n  - فوتر [x] {ساعت:1}\n- صفحه محصولات {ساعت:12} {رنگ:cyan}\n  - گرید محصولات {ساعت:4}\n  - فیلترها {ساعت:3}\n\n- پنل مدیریت {ساعت:16}\n  - ورود امن [x] {ساعت:2}\n  - مدیریت سفارشات {ساعت:8}';
+    $('#parseInput').value = example;
+    renderParsePreview(example);
+    toast('📝 نمونه بارگذاری شد', 'info');
+  };
+  $('#parseInput').oninput = function(e){ renderParsePreview(e.target.value); };
+  $('#parseGoBtn').onclick = function(){
+    var txt = $('#parseInput').value.trim();
+    if (!txt) { toast('متن خالی است', 'err'); return; }
+    try {
+      var parsed = parseStructureText(txt);
+      if (!parsed.nodes.length) { toast('ساختاری شناسایی نشد', 'err'); return; }
+      var id = uid('p');
+      state.projects[id] = { id:id, name:parsed.name, description:'', nodes:parsed.nodes, images:[], files:[], createdAt:nowStamp(), createdAtMs:Date.now(), updatedAt:nowStamp(), updatedAtMs:Date.now() };
+      state.modes[id] = navigator.onLine ? 'online' : 'offline';
+      state.activeProjectId = id;
+      addLog('ایجاد از تجزیه', parsed.name, '', parsed.name);
+      saveState(); renderProjList(); renderStats(); renderRecent();
+      closeModal('#parseModal');
+      toast('✅ «' + parsed.name + '» ساخته شد', 'ok');
+      setTimeout(function(){ openProject(id); }, 300);
+    } catch(e){ toast('خطا: ' + e.message, 'err'); }
+  };
+  openModal('#parseModal');
+}
+
+/* ═══════════════ MODAL HELPERS ═══════════════ */
+function openModal(sel){ var m = $(sel); if (m) m.classList.add('open'); }
+function closeModal(sel){ var m = $(sel); if (m) m.classList.remove('open'); }
+function closeAllModals(){ $$('.modal').forEach(function(m){ m.classList.remove('open'); }); }
+function bindCloseBtns(scope){
+  if (!scope) return;
+  $$('[data-close]', scope).forEach(function(b){
+    if (b.__bound) return;
+    b.__bound = true;
+    b.addEventListener('click', function(){ closeModal('#' + scope.id); });
+  });
+}
+function showHtml(code, title){
+  curHtml = code || '';
+  var frame = $('#htmlFrame'); if (frame) frame.srcdoc = curHtml;
+  var t = $('#htmlModalTitle'); if (t) t.innerHTML = '🌐 ' + esc(title || 'HTML') + ' <button class="modal-close" data-close>✕</button>';
+  bindCloseBtns($('#htmlModal'));
+  openModal('#htmlModal');
+}
+function openSide(){ $('#sideOverlay').classList.add('open'); renderProjList(); renderStats(); }
+function closeSide(){ $('#sideOverlay').classList.remove('open'); }
+
+/* ═══════════════ HEALTH ═══════════════ */
+function runHealth(){
+  var lines = [];
+  var H = function(t){ lines.push('\n── ' + t + ' ──'); };
+  var P = function(s, m){ lines.push(s + ' ' + m); };
+  H('۱. محیط');
+  P('✅', 'مرورگر: ' + navigator.userAgent.slice(0, 60));
+  P('✅', 'پلتفرم: ' + navigator.platform);
+  if (navigator.onLine) P('✅', 'آنلاین'); else P('⚠️', 'آفلاین');
+  H('۲. کتابخانه‌ها');
+  if (typeof window.jQuery !== 'undefined') P('✅', 'jQuery ' + window.jQuery.fn.jquery); else P('⚠️', 'jQuery نیست');
+  if (typeof Chart !== 'undefined') P('✅', 'Chart.js'); else P('❌', 'Chart.js نیست');
+  if (typeof window.FlipClock !== 'undefined') P('✅', 'FlipClock رسمی فعال'); else P('ℹ️', 'موتور داخلی Split-Flap استفاده می‌شود');
+  if (typeof gsap !== 'undefined') P('✅', 'GSAP'); else P('⚠️', 'GSAP نیست');
+  H('۳. یکپارچگی');
+  var pids = Object.keys(state.projects);
+  var allN = 0, doneN = 0;
+  pids.forEach(function(id){ var s = countStats(state.projects[id].nodes||[]); allN += s.total; doneN += s.done; });
+  P('✅', 'پروژه: ' + faNum(pids.length) + ' · آیتم: ' + faNum(allN) + ' · اجرا: ' + faNum(doneN));
+  P('✅', 'رویداد: ' + faNum(state.events.length) + ' · بک‌آپ: ' + faNum(state.backups.length));
+  P('✅', 'پکیج طراحی: ' + (state.settings.design || 'qaf'));
+  P('✅', 'اندازه فونت: ' + faNum(state.settings.fontSize) + '٪');
+  H('۴. دیتابیس');
+  if (dbSyncEnabled) P('✅', 'MySQL Sync فعال'); else P('ℹ️', 'MySQL تنظیم نشده');
+  var report = lines.join('\n');
+  var box = $('#healthResult');
+  if (box) {
+    box.innerHTML = report.split('\n').map(function(line){
+      if (line.indexOf('──') === 0) return '<span style="color:var(--pri);font-weight:700">' + esc(line) + '</span>';
+      if (line.indexOf('✅') === 0) return '<span style="color:var(--ok)">' + esc(line) + '</span>';
+      if (line.indexOf('⚠️') === 0) return '<span style="color:var(--warn)">' + esc(line) + '</span>';
+      if (line.indexOf('❌') === 0) return '<span style="color:var(--err)">' + esc(line) + '</span>';
+      if (line.indexOf('ℹ️') === 0) return '<span style="color:var(--cyan)">' + esc(line) + '</span>';
+      return esc(line);
+    }).join('\n');
+  }
+  addLog('تست سلامت', 'انجام شد');
+}
+
+/* ═══════════════ SETTINGS ═══════════════ */
+function openSettings(){
+  $('#setTheme').value = state.theme;
+  $('#setFontSize').value = state.settings.fontSize;
+  $('#setFontSizeLabel').textContent = faNum(state.settings.fontSize) + '٪';
+  $('#setGyro').value = state.settings.gyroSensitivity || 50;
+  $('#setGyroLabel').textContent = faNum(state.settings.gyroSensitivity || 50) + '٪';
+  $$('#fontSamples .font-sample').forEach(function(el){ el.classList.toggle('active', el.dataset.font === state.settings.fontFamily); });
+  $$('#priSwatches .swatch').forEach(function(el){ el.classList.toggle('active', el.dataset.pri === state.settings.pri); });
+  $$('#pri2Swatches .swatch').forEach(function(el){ el.classList.toggle('active', el.dataset.pri2 === state.settings.pri2); });
+  $$('#textSwatches .swatch').forEach(function(el){ el.classList.toggle('active', el.dataset.text === state.settings.text); });
+  $$('#designPackages .design-pkg').forEach(function(el){ el.classList.toggle('active', el.dataset.design === (state.settings.design || 'qaf')); });
+  applySettings();
+  bindCloseBtns($('#settingsModal'));
+  openModal('#settingsModal');
+  setTimeout(function(){ bindDbEvents(); dbLoadConfig(); }, 100);
+}
+function bindSettingsEvents(){
+  /* Design packages */
+  $$('#designPackages .design-pkg').forEach(function(el){
+    el.addEventListener('click', function(){
+      $$('#designPackages .design-pkg').forEach(function(x){ x.classList.remove('active'); });
+      el.classList.add('active');
+      state.settings.design = el.dataset.design;
+      applySettings();
+      toast('🎨 پکیج: ' + el.querySelector('.dp-name').textContent, 'info');
+    });
+  });
+  $('#setTheme').addEventListener('change', function(e){ applyTheme(e.target.value); });
+  $('#setFontSize').addEventListener('input', function(e){
+    state.settings.fontSize = Number(e.target.value);
+    $('#setFontSizeLabel').textContent = faNum(state.settings.fontSize) + '٪';
+    applySettings();
+    if (mainChart) renderChart();
+  });
+  $('#setGyro').addEventListener('input', function(e){
+    state.settings.gyroSensitivity = Number(e.target.value);
+    $('#setGyroLabel').textContent = faNum(state.settings.gyroSensitivity) + '٪';
+    applySettings();
+  });
+  $$('#fontSamples .font-sample').forEach(function(el){ el.addEventListener('click', function(){ $$('#fontSamples .font-sample').forEach(function(x){ x.classList.remove('active'); }); el.classList.add('active'); state.settings.fontFamily = el.dataset.font; applySettings(); if (mainChart) renderChart(); }); });
+  $$('#priSwatches .swatch').forEach(function(el){ el.addEventListener('click', function(){ $$('#priSwatches .swatch').forEach(function(x){ x.classList.remove('active'); }); el.classList.add('active'); state.settings.pri = el.dataset.pri; applySettings(); if (mainChart) renderChart(); }); });
+  $$('#pri2Swatches .swatch').forEach(function(el){ el.addEventListener('click', function(){ $$('#pri2Swatches .swatch').forEach(function(x){ x.classList.remove('active'); }); el.classList.add('active'); state.settings.pri2 = el.dataset.pri2; applySettings(); if (mainChart) renderChart(); }); });
+  $$('#textSwatches .swatch').forEach(function(el){ el.addEventListener('click', function(){ $$('#textSwatches .swatch').forEach(function(x){ x.classList.remove('active'); }); el.classList.add('active'); state.settings.text = el.dataset.text; applySettings(); }); });
+  $('#resetSettings').addEventListener('click', function(){
+    state.settings = { fontSize:100, fontFamily:'Vazirmatn', pri:'#8b7cf7', pri2:'#a78bfa', text:'#f0f3fc', gyroSensitivity:50, design:'qaf' };
+    applySettings(); openSettings();
+    toast('↺ بازنشانی شد', 'info');
+  });
+  $('#saveSettings').addEventListener('click', function(){
+    saveStateNow(); applySettings();
+    closeModal('#settingsModal');
+    toast('✅ تنظیمات ذخیره شد', 'ok');
+  });
+}
+
+/* ═══════════════ DB ═══════════════ */
+function dbMsg(text, kind) { var el = $('#dbMsgArea'); if (!el) return; var color = kind === 'ok' ? 'var(--ok)' : kind === 'err' ? 'var(--err)' : 'var(--content-muted)'; el.innerHTML = '<span style="color:' + color + '">' + text + '</span>'; }
+function dbStatus(text, kind) { var el = $('#dbStatusChip'); if (!el) return; el.textContent = text; el.className = 'chip ' + (kind === 'ok' ? 'ok' : kind === 'err' ? 'err' : ''); }
+function dbLoadConfig() { fetch(DB_API.config + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.exists && d.config) { $('#dbHostInput').value = d.config.host || ''; $('#dbPortInput').value = d.config.port || 3306; $('#dbNameInput').value = d.config.database || ''; $('#dbUserInput').value = d.config.user || ''; $('#dbPassInput').value = d.config.password || ''; dbStatus('پیکربندی موجود', 'ok'); dbSyncEnable(); dbHydrateRemote(); } else dbStatus('تنظیم نشده', ''); }).catch(function(){ dbStatus('خطا', 'err'); }); }
+function dbSaveConfig() { var host = $('#dbHostInput').value.trim(), port = parseInt($('#dbPortInput').value) || 3306, name = $('#dbNameInput').value.trim(), user = $('#dbUserInput').value.trim(), pass = $('#dbPassInput').value; if (!host || !name || !user) { dbMsg('⚠️ هاست، نام دیتابیس و کاربر الزامی است', 'err'); return; } dbMsg('⏳ تست اتصال...'); fetch(DB_API.config, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host:host, port:port, user:user, password:pass, database:name }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ اتصال موفق', 'ok'); dbStatus('متصل', 'ok'); dbSyncEnable(); } else { dbMsg('❌ ' + (d.message || 'خطا'), 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); dbStatus('خطا', 'err'); }); }
+function dbTestConfig() { dbMsg('⏳ تست...'); fetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ MySQL ' + d.mysql_version, 'ok'); dbStatus('متصل', 'ok'); } else { dbMsg('❌ خطا', 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbSetupTables() { fetch(DB_API.setup + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ جداول ساخته شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPullAll() { if (!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی هم‌نام حفظ می‌شوند مگر اینکه نسخه سرور جدیدتر باشد.')) return; dbMsg('⏳ دریافت...'); fetch(DB_API.api + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (!d.success) { dbMsg('❌ خطا', 'err'); return; } var count = 0; (d.projects||[]).forEach(function(p){ var local = state.projects[p.id]; var remoteTs = Number(p.updatedAt || 0) * 1000; var localTs = Number(local && local.updatedAtMs || 0); if (!local || remoteTs > localTs) { state.projects[p.id] = { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], createdAt:local && local.createdAt || nowStamp(), createdAtMs:local && local.createdAtMs || Date.now(), updatedAt:p.updatedAt ? new Date(remoteTs).toISOString() : nowStamp(), updatedAtMs:remoteTs || Date.now() }; count++; } state.modes[p.id] = p.mode || 'online'; }); var remoteEvents=[]; (d.projects||[]).forEach(function(p){ (p.events||[]).forEach(function(e){ if(e && e.id && !remoteEvents.some(function(x){return x.id===e.id;})) remoteEvents.push(e); }); }); if(remoteEvents.length){ var keep=state.events.filter(function(e){return !remoteEvents.some(function(x){return x.id===e.id;});}); state.events=keep.concat(remoteEvents); } saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderNews(); dbMsg('✅ ' + faNum(count) + ' پروژه و ' + faNum(remoteEvents.length) + ' رویداد همگام شد', 'ok'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbMigrateFromJson() { if (!confirm('پروژه‌های projects.json منتقل شوند؟')) return; fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'migrate_from_json' }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' منتقل شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbHealth() { dbMsg('⏳ بررسی...'); fetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) dbMsg('✅ MySQL ' + d.mysql_version + '<br>📦 ' + faNum(d.projects_count) + ' پروژه', 'ok'); else dbMsg('❌ خطا', 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function bindDbEvents() { ['dbSaveBtn','dbTestBtn','dbSetupBtn','dbPushAllBtn','dbPullAllBtn','dbMigrateBtn','dbHealthBtn'].forEach(function(id){ var el = $('#' + id); if (el && !el.__bound) { el.__bound = true; var fn = { dbSaveBtn:dbSaveConfig, dbTestBtn:dbTestConfig, dbSetupBtn:dbSetupTables, dbPushAllBtn:dbPushAll, dbPullAllBtn:dbPullAll, dbMigrateBtn:dbMigrateFromJson, dbHealthBtn:dbHealth }[id]; el.addEventListener('click', fn); } }); }
+function dbSyncProject(projectId) { if (!dbSyncEnabled) return; var p = state.projects[projectId]; if (!p) return; fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_project', project:{ id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events:state.events, mode: state.modes[p.id] || 'online' } }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { var chip = $('#projSaveChip'); if (chip) { chip.textContent = '☁️ همگام شد'; chip.style.color = 'var(--ok)'; } } }).catch(function(){}); }
+function dbSyncEnable() { dbSyncEnabled = true; }
+function dbHydrateRemote(){ if(!dbSyncEnabled || window.__qafRemoteHydrating) return; window.__qafRemoteHydrating=true; fetch(DB_API.api+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){ if(!d.success) return; var added=0, events=[]; (d.projects||[]).forEach(function(p){ var local=state.projects[p.id]; var rt=Number(p.updatedAt||0)*1000, lt=Number(local&&local.updatedAtMs||0); if(!local || rt>lt){ state.projects[p.id]={id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],createdAt:local&&local.createdAt||nowStamp(),createdAtMs:local&&local.createdAtMs||Date.now(),updatedAtMs:rt||Date.now(),updatedAt:rt?new Date(rt).toISOString():nowStamp()}; added++; } state.modes[p.id]=p.mode||'online'; (p.events||[]).forEach(function(e){if(e&&e.id&&!events.some(function(x){return x.id===e.id;}))events.push(e);}); }); if(events.length){var ids=events.map(function(e){return e.id;});state.events=state.events.filter(function(e){return ids.indexOf(e.id)<0;}).concat(events);} if(added||events.length){saveStateNow();renderProjList();renderStats();renderRecent();renderNews();} dbPushAll(); }).catch(function(e){console.warn('remote sync unavailable',e);}).finally(function(){window.__qafRemoteHydrating=false;}); }
+
+/* ═══════════════ BELL ═══════════════ */
+function openBell(){
+  var box = $('#bellBox'); if (!box) return;
+  var rows = [];
+  Object.values(state.projects).forEach(function(p){
+    var open = allNodes(p.nodes||[]).filter(function(n){ return !n.done; });
+    if (open.length) {
+      rows.push('<div class="section-label mt-10" style="color:var(--pri)">📁 ' + esc(p.name) + ' <span class="chip warn">' + faNum(open.length) + ' باز</span></div>');
+      open.forEach(function(n){ rows.push('<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:6px;background:rgba(124,92,255,.08);border:1px solid var(--content-border);border-radius:12px;border-inline-start:3px solid var(--warn)"><span>⭕</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:.8rem">' + esc(n.title) + '</div></div><button class="btn btn-ok btn-xs" data-mark="' + p.id + ':' + n.id + '">✅</button><button class="btn btn-gho btn-xs" data-goto="' + p.id + ':' + n.id + '">بازکن</button></div>'); });
+    }
+  });
+  box.innerHTML = rows.length ? rows.join('') : '<div class="empty"><span class="em-ico">🎉</span>کاری نیست!</div>';
+  $$('[data-mark]', box).forEach(function(b){ b.addEventListener('click', function(){ var a = b.dataset.mark.split(':'); state.activeProjectId = a[0]; toggleNodeDone(a[1]); openBell(); }); });
+  $$('[data-goto]', box).forEach(function(b){ b.addEventListener('click', function(){ var a = b.dataset.goto.split(':'); state.activeProjectId = a[0]; state.expanded[a[1]] = true; var parent = findParent(state.projects[a[0]].nodes, a[1]); if (parent) state.expanded[parent.id] = true; saveState(); closeModal('#bellModal'); switchView('editor'); }); });
+  openModal('#bellModal');
+}
+
+/* ═══════════════ BIND EVENTS ═══════════════ */
+function bindEvents(){
+  $$('.bb').forEach(function(btn){ btn.addEventListener('click', function(){ var v = btn.dataset.view; if (v) switchView(v); }); });
+  var nav = $('#bbar');
+  nav.addEventListener('pointerdown', wakeNav, { passive:true });
+  wakeNav();
+  $('#themeBtn').addEventListener('click', function(){ applyTheme(state.theme === 'dark' ? 'light' : 'dark'); toast(state.theme === 'dark' ? '🌙 تاریک' : '☀️ روشن', 'info'); });
+  $('#menuBtn').addEventListener('click', openSide);
+  $('#sideOverlay').addEventListener('click', function(e){ if (e.target === $('#sideOverlay')) closeSide(); });
+  $('#projSearch').addEventListener('input', renderProjList);
+  $('#settingsBtn').addEventListener('click', openSettings);
+  var searchWrap = $('#hdrSearchWrap');
+  var searchInput = $('#hdrSearchInput');
+  $('#searchBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    if (!searchWrap.classList.contains('expanded')) { searchWrap.classList.add('expanded'); setTimeout(function(){ searchInput.focus(); }, 200); }
+    else openSearch();
+  });
+  searchInput.addEventListener('input', function(e){ renderSearchResults(e.target.value); });
+  searchInput.addEventListener('focus', function(){ openSearch(); $('#searchInput').value = searchInput.value; });
+  document.addEventListener('click', function(e){ if (!searchWrap.contains(e.target)) searchWrap.classList.remove('expanded'); });
+  $('#bellBtn').addEventListener('click', openBell);
+  $('#netStatus').addEventListener('click', function(){ toast(navigator.onLine ? '🟢 آنلاین — IP: ' + currentUserIP : '🔴 آفلاین', navigator.onLine ? 'ok' : 'warn'); });
+  $('#newProjBtnHome').addEventListener('click', function(){ openProjectModal(null); });
+  $('#parseProjBtnHome').addEventListener('click', openParseModal);
+  $('#allProjBtn').addEventListener('click', openSide);
+  $('#logBtn').addEventListener('click', function(){ switchView('history'); });
+  $('#chartType').addEventListener('change', renderChart);
+  $('#addProjHome').addEventListener('click', function(){ openProjectModal(null); });
+  $('#addProjSide').addEventListener('click', function(){ closeSide(); setTimeout(function(){ openProjectModal(null); }, 250); });
+  $('#addRootTree').addEventListener('click', function(){ startInlineFor(null); });
+  $('#addEvBox').addEventListener('click', function(){ openEvEdit(null); });
+  $('#addBackupBox').addEventListener('click', function(){ state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:JSON.parse(JSON.stringify(state.projects)) }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
+  $('#homeBtn').addEventListener('click', function(){ switchView('home'); });
+  $('#addRootBtn').addEventListener('click', function(){ startInlineFor(null); });
+  $('#expandAllBtn').addEventListener('click', function(){ var p = state.projects[state.activeProjectId]; if (!p) return; allNodes(p.nodes).forEach(function(n){ state.expanded[n.id] = true; }); saveState(); renderTree(); renderZoomTree(); });
+  $('#collapseAllBtn').addEventListener('click', function(){ var p = state.projects[state.activeProjectId]; if (!p) return; allNodes(p.nodes).forEach(function(n){ state.expanded[n.id] = false; }); saveState(); renderTree(); renderZoomTree(); });
+  $('#editTitleBtn').addEventListener('click', function(){ openProjectModal(state.activeProjectId); });
+  $('#exportAiBtn').addEventListener('click', exportForAI);
+  $('#exportHtmlBtn').addEventListener('click', exportFullHTML);
+  $('#saveProjBtn').addEventListener('click', saveProject);
+  $('#delProjBtn').addEventListener('click', function(){ if (editingProjectId) { deleteProject(editingProjectId); closeModal('#projModal'); } });
+  $('#saveNodeBtn').addEventListener('click', saveNodeModal);
+  $('#delNodeBtn').addEventListener('click', function(){ if (editingNodeId) deleteNode(editingNodeId); });
+  /* ✨ رفع باگ ذخیره توضیحات */
+  var descTextarea = $('#projDesc');
+  if (descTextarea) {
+    descTextarea.addEventListener('input', function(){
+      var p = state.projects[state.activeProjectId]; if (!p) return;
+      p.description = descTextarea.value;
+      p.updatedAt = nowStamp(); p.updatedAtMs = Date.now();
+      clearTimeout(p._descTimer);
+      p._descTimer = setTimeout(function(){ saveStateNow(); toast('📝 ذخیره شد', 'info'); }, 800);
+    });
+    descTextarea.addEventListener('blur', function(){
+      var p = state.projects[state.activeProjectId]; if (!p) return;
+      p.description = descTextarea.value; saveStateNow();
+    });
+  }
+  $('#addImgBtn').addEventListener('click', function(){ $('#imgInput').click(); });
+  $('#addFileBtn').addEventListener('click', function(){ $('#fileInput').click(); });
+  $('#imgInput').addEventListener('change', function(){ var files = Array.from(this.files || []); if (!files.length) return; var p = state.projects[state.activeProjectId]; if (!p) return; var done = 0; files.forEach(function(f){ var r = new FileReader(); r.onload = function(ev){ p.images = p.images || []; p.images.push({ dataUrl:ev.target.result, title:f.name.replace(/\.[^.]+$/, ''), addedAt:nowStamp(), type:f.type }); if (++done === files.length) { p.updatedAt = nowStamp(); p.updatedAtMs = Date.now(); addLog('افزودن تصویر', String(files.length)); saveState(); renderImages(); renderProjList(); toast('🖼️ ' + faNum(files.length) + ' تصویر', 'ok'); } }; r.readAsDataURL(f); }); this.value = ''; });
+  $('#fileInput').addEventListener('change', function(){ var files = Array.from(this.files || []); if (!files.length) return; var p = state.projects[state.activeProjectId]; if (!p) return; var done = 0; files.forEach(function(f){ var r = new FileReader(); r.onload = function(ev){ p.files = p.files || []; p.files.push({ name:f.name, size:f.size, data:ev.target.result, type:f.type, uploadedAt:nowStamp() }); if (++done === files.length) { p.updatedAt = nowStamp(); p.updatedAtMs = Date.now(); addLog('افزودن فایل', String(files.length)); saveState(); renderFiles(); renderProjList(); toast('📎 ' + faNum(files.length) + ' فایل', 'ok'); } }; r.readAsDataURL(f); }); this.value = ''; });
+  $('#saveImgTitleBtn').addEventListener('click', saveImgTitle);
+  $$('#projTabs .tab-btn').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      $$('#projTabs .tab-btn').forEach(function(t){ t.classList.remove('active'); t.style.color = 'var(--content-muted)'; t.style.background = 'transparent'; });
+      tab.classList.add('active'); tab.style.color = '#fff'; tab.style.background = 'linear-gradient(135deg,var(--pri),var(--pri2))';
+      ['tree','zoomTree','sch1','flow','desc','imgs','files'].forEach(function(t){ var pnl = document.getElementById('panel-' + t); if (pnl) pnl.classList.toggle('hidden', t !== tab.dataset.tab); });
+      var panel = document.getElementById('panel-' + tab.dataset.tab);
+      if (panel && window.gsap) gsap.fromTo(panel, { opacity:0, x:20 }, { opacity:1, x:0, duration:.4, ease:'power2.out' });
+      if (tab.dataset.tab === 'sch1') setTimeout(renderSch1, 30);
+      if (tab.dataset.tab === 'flow') setTimeout(renderFlow, 30);
+      if (tab.dataset.tab === 'zoomTree') setTimeout(function(){ initZoomControls(); renderZoomTree(); }, 30);
+    });
+  });
+  $('#newsPrev').addEventListener('click', function(){ newsCursor.jm--; if (newsCursor.jm < 1) { newsCursor.jm = 12; newsCursor.jy--; } renderNewsGrid(); updateNewsStat(); });
+  $('#newsNext').addEventListener('click', function(){ newsCursor.jm++; if (newsCursor.jm > 12) { newsCursor.jm = 1; newsCursor.jy++; } renderNewsGrid(); updateNewsStat(); });
+  $('#newsTodayBtn').addEventListener('click', function(){ var j = JC.toJalali(new Date()); newsCursor = { jy:j.jy, jm:j.jm }; selectedDay = { jy:j.jy, jm:j.jm, jd:j.jd }; renderNews(); });
+  $('#exportCalendarBtn').addEventListener('click', exportCalendarICS);
+  $('#importCalendarInput').addEventListener('change', function(){ var file=this.files&&this.files[0]; importCalendarICS(file); this.value=''; });
+  $('#addEvBtn').addEventListener('click', function(){ openEvEdit(null); });
+  $('#saveEvBtn').addEventListener('click', saveEvent);
+  $('#delEvBtn').addEventListener('click', function(){ if (editingEventId) delEvent(editingEventId); });
+  $('#histSearch').addEventListener('input', function(e){ histFilters.q = e.target.value.toLowerCase(); renderHistory(); });
+  $('#histDate').addEventListener('input', function(e){ histFilters.date = e.target.value; renderHistory(); });
+  $('#histExportBtn').addEventListener('click', function(){ var csv = ['#','تاریخ','عملیات','جزئیات','قبل','بعد','IP'].join(',') + '\n' + state.editLog.map(function(l, i){ return [i+1, l.time, l.action, l.detail, l.before, l.after, l.ip].map(function(v){ return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n'); var blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-history-' + Date.now() + '.csv'; a.click(); });
+  $('#histClearBtn').addEventListener('click', function(){ if (!confirm('همه سابقه پاک شود؟')) return; state.editLog = []; saveState(); renderHistory(); toast('پاک شد', 'warn'); });
+  $('#mkBackupBtn').addEventListener('click', function(){ state.backups.unshift({ time:nowStamp(), ts:Date.now(), projects:JSON.parse(JSON.stringify(state.projects)) }); if (state.backups.length > 30) state.backups.length = 30; addLog('بک‌آپ دستی', '—'); saveStateNow(); renderBackups(); toast('📦 بک‌آپ ساخته شد', 'ok'); });
+  $('#exportAllBtn').addEventListener('click', function(){ var dump = { app:APP, exportedAt:nowStamp(), projects:state.projects, events:state.events, backups:state.backups, updates:state.updates, editLog:state.editLog, modes:state.modes, settings:state.settings }; var blob = new Blob([JSON.stringify(dump, null, 2)], { type:'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qaf-full-' + Date.now() + '.json'; a.click(); });
+  $('#sideExportBtn').addEventListener('click', function(){ $('#exportAllBtn').click(); });
+  $('#sideBackupBtn').addEventListener('click', function(){ closeSide(); switchView('backup'); });
+  $('#sideHealthBtn').addEventListener('click', function(){ closeSide(); switchView('health'); });
+  $('#sideContactBtn').addEventListener('click', function(){ closeSide(); openContact(); });
+  $('#sideAboutBtn').addEventListener('click', function(){ closeSide(); switchView('about'); });
+  $('#uploadBakInput').addEventListener('change', function(){ var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(ev){ try { var d = JSON.parse(ev.target.result); var proj = d.projects || d; if (!proj || typeof proj !== 'object') throw new Error('ساختار نامعتبر'); var merge = $('#bakMergeInput') && $('#bakMergeInput').checked; if (merge) Object.entries(proj).forEach(function(entry){ state.projects[entry[0]] = entry[1]; }); else { if (!confirm('پروژه‌ها جایگزین شوند؟')) return; state.projects = proj; } var ids = Object.keys(state.projects); state.activeProjectId = ids.length ? ids[0] : null; addLog('بارگذاری از فایل', f.name); saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderBackups(); toast('✅ بارگذاری شد', 'ok'); } catch(err){ toast('نامعتبر: ' + err.message, 'err'); } }; r.readAsText(f); this.value = ''; });
+  $('#runHealthBtn').addEventListener('click', function(){ $('#healthResult').textContent = '⏳ در حال اجرا…'; setTimeout(runHealth, 60); });
+  $('#copyHealthBtn').addEventListener('click', function(){ copyText($('#healthResult').textContent, 'کپی شد'); });
+  $('#codeHelpBtn').addEventListener('click', function(){ openModal('#codeHelpModal'); });
+  $('#nodeCodeHelpBtn').addEventListener('click', function(){ openModal('#codeHelpModal'); });
+  $('#nodeCodeSampleBtn').addEventListener('click', function(){ var ta = $('#nodeCodeInput'); if (ta) ta.value = HTML_SAMPLE; });
+  $('#copyHelpBtn').addEventListener('click', function(){ copyText($('#codeHelpContent').innerText, 'کپی شد'); });
+  $('#copyHtmlBtn').addEventListener('click', function(){ copyText(curHtml, 'کپی شد'); });
+  $('#saveUpdBtn').addEventListener('click', saveUpdate);
+  $('#delUpdBtn').addEventListener('click', function(){ if (!editingUpdateId) return; if (!confirm('حذف شود؟')) return; state.updates = state.updates.filter(function(x){ return x.id !== editingUpdateId; }); saveState(); renderUpdates(); closeModal('#updateModal'); });
+  $('#cmOnlineAll').addEventListener('click', function(){ Object.keys(state.projects).forEach(function(id){ state.modes[id] = 'online'; }); saveState(); openContentManage(); });
+  $('#cmOfflineAll').addEventListener('click', function(){ Object.keys(state.projects).forEach(function(id){ state.modes[id] = 'offline'; }); saveState(); openContentManage(); });
+  $('#searchInput').addEventListener('input', function(e){ renderSearchResults(e.target.value); });
+  $$('.time-input').forEach(bindTimeInput);
+  $$('.modal').forEach(function(m){ m.addEventListener('click', function(e){ if (e.target === m) m.classList.remove('open'); }); bindCloseBtns(m); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeAllModals(); searchWrap.classList.remove('expanded'); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+  });
+  window.addEventListener('online', function(){ updateNetStatus(); toast('🟢 آنلاین', 'ok'); fetchIP(); });
+  window.addEventListener('offline', function(){ updateNetStatus(); toast('🔴 آفلاین', 'warn'); });
+  window.addEventListener('beforeunload', saveStateNow);
+  window.addEventListener('resize', function(){ measureNav(); snapPill(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) saveStateNow(); });
+  document.addEventListener('click', function(e){ if (!e.target.closest('.node-kebab') && !e.target.closest('.node-menu') && !e.target.closest('.node-kebab-end')) { $$('.node-menu').forEach(function(m){ m.remove(); }); $$('.node-kebab.open').forEach(function(b){ b.classList.remove('open'); }); } });
+}
+
+/* ═══════════════ CONTENT MANAGE ═══════════════ */
+function openContentManage(){
+  $('#cmNetStatus').textContent = navigator.onLine ? 'آنلاین' : 'آفلاین';
+  var list = $('#cmList');
+  var projects = Object.values(state.projects);
+  if (!projects.length) list.innerHTML = '<div class="empty">پروژه‌ای نیست</div>';
+  else {
+    list.innerHTML = projects.map(function(p){
+      var isOff = (state.modes[p.id] || 'online') === 'offline';
+      return '<div class="proj" style="margin-bottom:6px"><span class="pi">' + (isOff ? '💾' : '🌐') + '</span><div class="pb"><div class="pn">' + esc(p.name) + '</div><div class="pm"><span class="mini">' + (isOff ? 'آفلاین' : 'آنلاین') + '</span></div></div><button class="btn btn-xs ' + (isOff ? 'btn-ok' : 'btn-gho') + '" data-mode="' + p.id + '">' + (isOff ? '🌐' : '💾') + '</button></div>';
+    }).join('');
+    $$('[data-mode]', list).forEach(function(b){ b.addEventListener('click', function(){ var id = b.dataset.mode; state.modes[id] = (state.modes[id] === 'offline') ? 'online' : 'offline'; saveState(); openContentManage(); }); });
+  }
+  bindCloseBtns($('#contentManageModal'));
+  openModal('#contentManageModal');
+}
+
+/* ═══════════════ INIT ═══════════════ */
+function init(){
+  var steps = [
+    ['loadState', function(){ loadState(); }],
+    ['applyTheme', function(){ applyTheme(state.theme || 'dark'); }],
+    ['applySettings', function(){ applySettings(); }],
+    ['initFireParticles', function(){ initFireParticles(); }],
+    ['initFlipClock', function(){ initFlipClock(); }],
+    ['initZoomControls', function(){ initZoomControls(); }],
+    ['updateSideCal', function(){ updateSideCal(); }],
+    ['updateNetStatus', function(){ updateNetStatus(); }],
+    ['fetchIP', function(){ fetchIP(); }],
+    ['initNews', function(){ initNews(); }],
+    ['renderStats', function(){ renderStats(); }],
+    ['renderProjList', function(){ renderProjList(); }],
+    ['renderRecent', function(){ renderRecent(); }],
+    ['renderActivity', function(){ renderActivity(); }],
+    ['bindEvents', function(){ bindEvents(); }],
+    ['bindSettingsEvents', function(){ bindSettingsEvents(); }],
+    ['dbLoadConfig', function(){ dbLoadConfig(); }],
+    ['bindTreeEvents', function(){ bindTreeEvents(); }]
+  ];
+  for (var i = 0; i < steps.length; i++) {
+    try { steps[i][1](); }
+    catch(e){ console.error('❌ INIT STEP FAILED: ' + steps[i][0], e); }
+  }
+  if (!state.activeProjectId || !state.projects[state.activeProjectId]) {
+    var ids = Object.keys(state.projects);
+    state.activeProjectId = ids.length ? ids[0] : null;
+  }
+  try { setInterval(updateSideCal, 1000); } catch(e){}
+  try { requestAnimationFrame(function(){ measureNav(); snapPill(); wakeNav(); }); } catch(e){}
+  setTimeout(function(){ try { measureNav(); snapPill(); } catch(e){} }, 400);
+  setTimeout(function(){ try { measureNav(); snapPill(); } catch(e){} }, 1200);
+  try { switchView('home'); } catch(e){ console.error('switchView failed:', e); }
+  try { setInterval(autoBackup, AUTO_BAK_INTERVAL); } catch(e){}
+  try { addLog('🚀 راه‌اندازی', 'نسخه ' + APP.version); } catch(e){}
+  console.log('%c قاف ' + APP.version + ' ', 'background:#7c5cff;color:#fff;padding:4px 12px;border-radius:8px;font-weight:bold');
+}
+
+/* ═══════════════ BOOT ═══════════════ */
+(function boot(){
+  var started = false;
+  function start(){
+    if (started) return; started = true;
+    try { runLoading(); } catch(e){ scheduleCloseLoading(2000); }
+    setTimeout(function(){
+      try { init(); console.log('%c ✅ قاف راه‌اندازی شد ', 'background:#0ea472;color:#fff;padding:3px 10px;border-radius:6px'); }
+      catch(e){ console.error('INIT ERROR:', e); try { toast('❌ خطا: ' + e.message, 'err'); } catch(_){} closeLoading(); }
+    }, 500);
+    setTimeout(function(){ if (!loadingClosed) closeLoading(); }, 5500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js', { scope:'./' }).then(function(reg){ console.log('✅ QAF SW registered', reg.scope); }).catch(function(e){ console.log('QAF SW:', e.message); });
+  });
+}
+</script>
+</body>
+</html>,'mi'));return m?icsUnescape(m[1].trim()):'';};
+        var start=block.match(/^DTSTART(?:;VALUE=DATE)?:(\d{8})(?:T(\d{2})(\d{2}))?/mi);
+        var title=get('SUMMARY');
+        if(!start||!title) return;
+        var gd=new Date(Number(start[1].slice(0,4)),Number(start[1].slice(4,6))-1,Number(start[1].slice(6,8)));
+        if(isNaN(gd.getTime())) return;
+        var j=JC.toJalali(gd),time=start[2]?start[2]+':'+start[3]:'';
+        var uid=get('UID')||uid('ics');
+        if(state.events.some(function(e){return e.id===uid;})) uid=uid+'-'+Math.random().toString(36).slice(2,7);
+        state.events.push({id:uid,jy:j.jy,jm:j.jm,jd:j.jd,key:jKey(j.jy,j.jm,j.jd),title:title,body:get('DESCRIPTION'),time:time,endTime:'',priority:'med',tag:'واردشده',projectId:'',allDay:!start[2],items:[],files:[],createdAt:nowStamp(),createdAtMs:Date.now()});
+        added++;
+      });
+      if(added){addLog('ورود تقویم ICS',String(added));saveState();renderNews();toast('✅ '+faNum(added)+' رویداد وارد شد','ok');}
+      else toast('رویداد معتبر تازه‌ای در فایل پیدا نشد','warn');
+    }catch(err){toast('❌ خواندن فایل تقویم ناموفق بود','err');}
+  };
+  reader.readAsText(file,'utf-8');
 }
 
 /* ═══════════════ TIME INPUT ═══════════════ */
