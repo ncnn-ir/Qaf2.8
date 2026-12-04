@@ -3492,7 +3492,23 @@ function runHealth(){
   P('✅', 'رویداد: ' + faNum(state.events.length) + ' · بک‌آپ: ' + faNum(state.backups.length));
   P('✅', 'پکیج طراحی: ' + (state.settings.design || 'qaf'));
   P('✅', 'اندازه فونت: ' + faNum(state.settings.fontSize) + '٪');
-  H('۴. دیتابیس');
+  H('۴. بررسی داده‌ها و ذخیره‌سازی');
+  var duplicateEvents=0,eventSeen={};
+  (state.events||[]).forEach(function(e){if(e&&e.id){if(eventSeen[e.id])duplicateEvents++;eventSeen[e.id]=true;}});
+  var duplicateNodes=0,nodeSeen={};
+  pids.forEach(function(id){allNodes(state.projects[id].nodes||[]).forEach(function(n){if(n&&n.id){if(nodeSeen[n.id])duplicateNodes++;nodeSeen[n.id]=true;}});});
+  P(duplicateEvents?'⚠️':'✅','شناسه رویداد تکراری: '+faNum(duplicateEvents));
+  P(duplicateNodes?'⚠️':'✅','شناسه آیتم تکراری بین پروژه‌ها: '+faNum(duplicateNodes));
+  var malformed=0;
+  pids.forEach(function(id){var p=state.projects[id];if(!p||!Array.isArray(p.nodes)||!p.name)malformed++;});
+  P(malformed?'⚠️':'✅','پروژه با ساختار ناقص: '+faNum(malformed));
+  try{
+    var probe='__qaf_health_probe__';localStorage.setItem(probe,'1');localStorage.removeItem(probe);
+    P('✅','دسترسی Local Storage فعال');
+  }catch(storageErr){P('❌','Local Storage در دسترس نیست');}
+  P(window.isSecureContext?'✅':'⚠️','بستر امن HTTPS: '+(window.isSecureContext?'فعال':'غیرفعال (برخی APIها محدودند)'));
+  P('serviceWorker' in navigator?'✅':'ℹ️','Service Worker: '+('serviceWorker' in navigator?'پشتیبانی می‌شود':'پشتیبانی نمی‌شود'));
+  H('۵. دیتابیس');
   if (dbSyncEnabled) P('✅', 'MySQL Sync فعال'); else P('ℹ️', 'MySQL تنظیم نشده');
   var report = lines.join('\n');
   var box = $('#healthResult');
