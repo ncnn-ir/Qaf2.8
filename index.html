@@ -1515,7 +1515,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
             <button class="btn btn-gho btn-sm" id="dbMigrateBtn" style="font-size:.68rem">📂 مهاجرت JSON</button>
             <button class="btn btn-gho btn-sm" id="dbHealthBtn" style="font-size:.68rem">🩺 سلامت DB</button>
           </div>
-          <div id="dbMsgArea" style="margin-top:8px;font-size:.68rem;color:var(--content-muted);line-height:1.7"></div>
+          <div id="dbMsgArea" style="margin-top:8px;font-size:.68rem;color:var(--content-muted);line-height:1.7"></div><button class="btn btn-gho btn-sm" id="qafLogoutBtn" style="font-size:.68rem">خروج از حساب Amir</button>
         </div>
       </div>
     </div>
@@ -1554,6 +1554,41 @@ var LEGACY_KEYS = ['qaf_v280_state','qaf_v270_state','qaf_v260_state','qaf_v250_
 var AUTO_BAK_INTERVAL = 30000;
 var IDLE_NAV_DELAY = 4200;
 var DB_API = { config:'qaf-db-config.php', setup:'qaf-db-setup.php', api:'qaf-db-api.php', health:'qaf-db-health.php' };
+var qafCsrfToken = '';
+var qafAuthActive = false;
+function qafFetch(url, options){
+  options=options||{};var headers=new Headers(options.headers||{});
+  if(qafCsrfToken)headers.set('X-Qaf-CSRF',qafCsrfToken);
+  options.headers=headers;return fetch(url,options);
+}
+function qafLoginGate(message){
+  return new Promise(function(resolve){
+    var old=$('#qafAuthGate');if(old)old.remove();
+    var gate=document.createElement('div');gate.id='qafAuthGate';
+    gate.style.cssText='position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 20%,#29234b,#080b18 70%);display:grid;place-items:center;padding:20px;font-family:var(--font,system-ui)';
+    gate.innerHTML='<form id="qafAuthForm" style="width:min(420px,100%);padding:28px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(22,26,44,.96);box-shadow:0 24px 80px rgba(0,0,0,.5);color:#f0f3fc;text-align:right"><div style="font-size:2rem;text-align:center;margin-bottom:8px">🔐</div><h2 style="text-align:center;margin-bottom:8px">ورود امن به قاف</h2><p style="color:#b0b6d4;font-size:.8rem;line-height:1.9;margin-bottom:16px;text-align:center">برای دسترسی به اطلاعات این نسخه وارد حساب کاربری شوید.</p><label style="display:block;font-size:.78rem;margin-bottom:6px">نام کاربری</label><input id="qafAuthUser" autocomplete="username" value="Amir" required style="width:100%;padding:12px;border-radius:10px;border:1px solid #44445f;background:#101426;color:white;margin-bottom:12px"><label style="display:block;font-size:.78rem;margin-bottom:6px">رمز عبور</label><input id="qafAuthPass" type="password" autocomplete="current-password" required style="width:100%;padding:12px;border-radius:10px;border:1px solid #44445f;background:#101426;color:white;margin-bottom:14px"><button id="qafAuthSubmit" type="submit" style="width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#8b7cf7,#a78bfa);color:white;font-weight:900;cursor:pointer">ورود</button><div id="qafAuthError" role="alert" style="min-height:26px;color:#ff8787;font-size:.75rem;margin-top:10px;text-align:center"></div><div style="font-size:.68rem;color:#9299b6;text-align:center;line-height:1.8">اتصال امن مبتنی بر نشست PHP · رمز در مرورگر ذخیره نمی‌شود</div></form>';
+    document.body.appendChild(gate);
+    $('#qafAuthForm',gate).addEventListener('submit',function(e){
+      e.preventDefault();var btn=$('#qafAuthSubmit',gate),err=$('#qafAuthError',gate);
+      btn.disabled=true;btn.textContent='در حال بررسی…';err.textContent='';
+      fetch('qaf-auth.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',username:$('#qafAuthUser',gate).value.trim(),password:$('#qafAuthPass',gate).value})})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
+      .then(function(x){if(!x.ok||!x.data.success)throw new Error(x.data.message||'نام کاربری یا رمز عبور صحیح نیست');qafCsrfToken=x.data.csrf||'';qafAuthActive=true;gate.remove();resolve(true);})
+      .catch(function(e){err.textContent=e.message;$('#qafAuthPass',gate).value='';$('#qafAuthPass',gate).focus();})
+      .finally(function(){btn.disabled=false;btn.textContent='ورود';});
+    });
+    if(message)$('#qafAuthError',gate).textContent=message;
+    setTimeout(function(){var u=$('#qafAuthUser',gate);if(u)u.focus();},30);
+  });
+}
+function qafCheckAuth(){
+  return fetch('qaf-auth.php?status='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('auth unavailable');return r.json();}).then(function(d){
+    if(!d.configured)return true;qafAuthActive=true;
+    if(d.authenticated){qafCsrfToken=d.csrf||'';return true;}
+    return qafLoginGate('');
+  }).catch(function(){qafAuthActive=false;return true;});
+}
+
 
 var DEFAULT_UPDATES = [
   { code:'2.9.0', date:'۱۴۰۵/۰۹/۱۳', title:'نسخه ۲.۹ — بهبود تجربه کاربری، آسمان شب و پایداری', items:[
@@ -3629,18 +3664,23 @@ function bindSettingsEvents(){
 /* ═══════════════ DB ═══════════════ */
 function dbMsg(text, kind) { var el = $('#dbMsgArea'); if (!el) return; var color = kind === 'ok' ? 'var(--ok)' : kind === 'err' ? 'var(--err)' : 'var(--content-muted)'; el.innerHTML = '<span style="color:' + color + '">' + text + '</span>'; }
 function dbStatus(text, kind) { var el = $('#dbStatusChip'); if (!el) return; el.textContent = text; el.className = 'chip ' + (kind === 'ok' ? 'ok' : kind === 'err' ? 'err' : ''); }
-function dbLoadConfig() { fetch(DB_API.config + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.exists && d.config) { $('#dbHostInput').value = d.config.host || ''; $('#dbPortInput').value = d.config.port || 3306; $('#dbNameInput').value = d.config.database || ''; $('#dbUserInput').value = d.config.user || ''; $('#dbPassInput').value = d.config.password || ''; dbStatus('پیکربندی موجود', 'ok'); dbSyncEnable(); dbHydrateRemote(); } else dbStatus('تنظیم نشده', ''); }).catch(function(){ dbStatus('خطا', 'err'); }); }
-function dbSaveConfig() { var host = $('#dbHostInput').value.trim(), port = parseInt($('#dbPortInput').value) || 3306, name = $('#dbNameInput').value.trim(), user = $('#dbUserInput').value.trim(), pass = $('#dbPassInput').value; if (!host || !name || !user) { dbMsg('⚠️ هاست، نام دیتابیس و کاربر الزامی است', 'err'); return; } dbMsg('⏳ تست اتصال...'); fetch(DB_API.config, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host:host, port:port, user:user, password:pass, database:name }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ اتصال موفق', 'ok'); dbStatus('متصل', 'ok'); dbSyncEnable(); } else { dbMsg('❌ ' + (d.message || 'خطا'), 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); dbStatus('خطا', 'err'); }); }
-function dbTestConfig() { dbMsg('⏳ تست...'); fetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ MySQL ' + d.mysql_version, 'ok'); dbStatus('متصل', 'ok'); } else { dbMsg('❌ خطا', 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbSetupTables() { fetch(DB_API.setup + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ جداول ساخته شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbPullAll() { if (!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی هم‌نام حفظ می‌شوند مگر اینکه نسخه سرور جدیدتر باشد.')) return; dbMsg('⏳ دریافت...'); fetch(DB_API.api + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (!d.success) { dbMsg('❌ خطا', 'err'); return; } var count = 0; (d.projects||[]).forEach(function(p){ var local = state.projects[p.id]; var remoteTs = Number(p.updatedAt || 0) * 1000; var localTs = Number(local && local.updatedAtMs || 0); if (!local || remoteTs > localTs) { state.projects[p.id] = { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], createdAt:local && local.createdAt || nowStamp(), createdAtMs:local && local.createdAtMs || Date.now(), updatedAt:p.updatedAt ? new Date(remoteTs).toISOString() : nowStamp(), updatedAtMs:remoteTs || Date.now() }; count++; } state.modes[p.id] = p.mode || 'online'; }); var remoteEvents=[]; (d.projects||[]).forEach(function(p){ (p.events||[]).forEach(function(e){ if(e && e.id && !remoteEvents.some(function(x){return x.id===e.id;})) remoteEvents.push(e); }); }); if(remoteEvents.length){ var keep=state.events.filter(function(e){return !remoteEvents.some(function(x){return x.id===e.id;});}); state.events=keep.concat(remoteEvents); } saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderNews(); dbMsg('✅ ' + faNum(count) + ' پروژه و ' + faNum(remoteEvents.length) + ' رویداد همگام شد', 'ok'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbMigrateFromJson() { if (!confirm('پروژه‌های projects.json منتقل شوند؟')) return; fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'migrate_from_json' }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' منتقل شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbHealth() { dbMsg('⏳ بررسی...'); fetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) dbMsg('✅ MySQL ' + d.mysql_version + '<br>📦 ' + faNum(d.projects_count) + ' پروژه', 'ok'); else dbMsg('❌ خطا', 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbLoadConfig() { qafFetch(DB_API.config + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.exists && d.config) { $('#dbHostInput').value = d.config.host || ''; $('#dbPortInput').value = d.config.port || 3306; $('#dbNameInput').value = d.config.database || ''; $('#dbUserInput').value = d.config.user || ''; $('#dbPassInput').value = d.config.password || ''; dbStatus('پیکربندی موجود', 'ok'); dbSyncEnable(); dbHydrateRemote(); } else dbStatus('تنظیم نشده', ''); }).catch(function(){ dbStatus('خطا', 'err'); }); }
+function dbSaveConfig() { var host = $('#dbHostInput').value.trim(), port = parseInt($('#dbPortInput').value) || 3306, name = $('#dbNameInput').value.trim(), user = $('#dbUserInput').value.trim(), pass = $('#dbPassInput').value; if (!host || !name || !user) { dbMsg('⚠️ هاست، نام دیتابیس و کاربر الزامی است', 'err'); return; } dbMsg('⏳ تست اتصال...'); qafFetch(DB_API.config, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host:host, port:port, user:user, password:pass, database:name }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ اتصال موفق', 'ok'); dbStatus('متصل', 'ok'); dbSyncEnable(); } else { dbMsg('❌ ' + (d.message || 'خطا'), 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); dbStatus('خطا', 'err'); }); }
+function dbTestConfig() { dbMsg('⏳ تست...'); qafFetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ MySQL ' + d.mysql_version, 'ok'); dbStatus('متصل', 'ok'); } else { dbMsg('❌ خطا', 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbSetupTables() { qafFetch(DB_API.setup + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ جداول ساخته شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPullAll() { if (!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی هم‌نام حفظ می‌شوند مگر اینکه نسخه سرور جدیدتر باشد.')) return; dbMsg('⏳ دریافت...'); qafFetch(DB_API.api + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (!d.success) { dbMsg('❌ خطا', 'err'); return; } var count = 0; (d.projects||[]).forEach(function(p){ var local = state.projects[p.id]; var remoteTs = Number(p.updatedAt || 0) * 1000; var localTs = Number(local && local.updatedAtMs || 0); if (!local || remoteTs > localTs) { state.projects[p.id] = { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], createdAt:local && local.createdAt || nowStamp(), createdAtMs:local && local.createdAtMs || Date.now(), updatedAt:p.updatedAt ? new Date(remoteTs).toISOString() : nowStamp(), updatedAtMs:remoteTs || Date.now() }; count++; } state.modes[p.id] = p.mode || 'online'; }); var remoteEvents=[]; (d.projects||[]).forEach(function(p){ (p.events||[]).forEach(function(e){ if(e && e.id && !remoteEvents.some(function(x){return x.id===e.id;})) remoteEvents.push(e); }); }); if(remoteEvents.length){ var keep=state.events.filter(function(e){return !remoteEvents.some(function(x){return x.id===e.id;});}); state.events=keep.concat(remoteEvents); } saveStateNow(); renderProjList(); renderStats(); renderRecent(); renderNews(); dbMsg('✅ ' + faNum(count) + ' پروژه و ' + faNum(remoteEvents.length) + ' رویداد همگام شد', 'ok'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbMigrateFromJson() { if (!confirm('پروژه‌های projects.json منتقل شوند؟')) return; qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'migrate_from_json' }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' منتقل شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbHealth() { dbMsg('⏳ بررسی...'); qafFetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) dbMsg('✅ MySQL ' + d.mysql_version + '<br>📦 ' + faNum(d.projects_count) + ' پروژه', 'ok'); else dbMsg('❌ خطا', 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function qafLogout(){
+  if(!qafAuthActive){toast('ورود سرور فعال نیست','warn');return;}
+  qafFetch('qaf-auth.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})}).finally(function(){qafCsrfToken='';location.reload();});
+}
 function bindDbEvents() { ['dbSaveBtn','dbTestBtn','dbSetupBtn','dbPushAllBtn','dbPullAllBtn','dbMigrateBtn','dbHealthBtn'].forEach(function(id){ var el = $('#' + id); if (el && !el.__bound) { el.__bound = true; var fn = { dbSaveBtn:dbSaveConfig, dbTestBtn:dbTestConfig, dbSetupBtn:dbSetupTables, dbPushAllBtn:dbPushAll, dbPullAllBtn:dbPullAll, dbMigrateBtn:dbMigrateFromJson, dbHealthBtn:dbHealth }[id]; el.addEventListener('click', fn); } }); }
-function dbSyncProject(projectId) { if (!dbSyncEnabled) return; var p = state.projects[projectId]; if (!p) return; fetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_project', project:{ id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events:state.events, mode: state.modes[p.id] || 'online' } }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { var chip = $('#projSaveChip'); if (chip) { chip.textContent = '☁️ همگام شد'; chip.style.color = 'var(--ok)'; } } }).catch(function(){}); }
+  var logout=$('#qafLogoutBtn');if(logout&&!logout.__bound){logout.__bound=true;logout.addEventListener('click',qafLogout);}
+function dbSyncProject(projectId) { if (!dbSyncEnabled) return; var p = state.projects[projectId]; if (!p) return; qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_project', project:{ id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], events:state.events, mode: state.modes[p.id] || 'online' } }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { var chip = $('#projSaveChip'); if (chip) { chip.textContent = '☁️ همگام شد'; chip.style.color = 'var(--ok)'; } } }).catch(function(){}); }
 function dbSyncEnable() { dbSyncEnabled = true; }
-function dbHydrateRemote(){ if(!dbSyncEnabled || window.__qafRemoteHydrating) return; window.__qafRemoteHydrating=true; fetch(DB_API.api+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){ if(!d.success) return; var added=0, events=[]; (d.projects||[]).forEach(function(p){ var local=state.projects[p.id]; var rt=Number(p.updatedAt||0)*1000, lt=Number(local&&local.updatedAtMs||0); if(!local || rt>lt){ state.projects[p.id]={id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],createdAt:local&&local.createdAt||nowStamp(),createdAtMs:local&&local.createdAtMs||Date.now(),updatedAtMs:rt||Date.now(),updatedAt:rt?new Date(rt).toISOString():nowStamp()}; added++; } state.modes[p.id]=p.mode||'online'; (p.events||[]).forEach(function(e){if(e&&e.id&&!events.some(function(x){return x.id===e.id;}))events.push(e);}); }); if(events.length){var ids=events.map(function(e){return e.id;});state.events=state.events.filter(function(e){return ids.indexOf(e.id)<0;}).concat(events);} if(added||events.length){saveStateNow();renderProjList();renderStats();renderRecent();renderNews();} dbPushAll(); }).catch(function(e){console.warn('remote sync unavailable',e);}).finally(function(){window.__qafRemoteHydrating=false;}); }
+function dbHydrateRemote(){ if(!dbSyncEnabled || window.__qafRemoteHydrating) return; window.__qafRemoteHydrating=true; qafFetch(DB_API.api+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){ if(!d.success) return; var added=0, events=[]; (d.projects||[]).forEach(function(p){ var local=state.projects[p.id]; var rt=Number(p.updatedAt||0)*1000, lt=Number(local&&local.updatedAtMs||0); if(!local || rt>lt){ state.projects[p.id]={id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],createdAt:local&&local.createdAt||nowStamp(),createdAtMs:local&&local.createdAtMs||Date.now(),updatedAtMs:rt||Date.now(),updatedAt:rt?new Date(rt).toISOString():nowStamp()}; added++; } state.modes[p.id]=p.mode||'online'; (p.events||[]).forEach(function(e){if(e&&e.id&&!events.some(function(x){return x.id===e.id;}))events.push(e);}); }); if(events.length){var ids=events.map(function(e){return e.id;});state.events=state.events.filter(function(e){return ids.indexOf(e.id)<0;}).concat(events);} if(added||events.length){saveStateNow();renderProjList();renderStats();renderRecent();renderNews();} dbPushAll(); }).catch(function(e){console.warn('remote sync unavailable',e);}).finally(function(){window.__qafRemoteHydrating=false;}); }
 
 /* ═══════════════ BELL ═══════════════ */
 function openBell(){
@@ -3870,19 +3910,19 @@ function init(){
 
 /* ═══════════════ BOOT ═══════════════ */
 (function boot(){
-  var started = false;
+  var started=false;
   function start(){
-    if (started) return; started = true;
-    try { runLoading(); } catch(e){ scheduleCloseLoading(2000); }
+    if(started)return;started=true;
+    try{runLoading();}catch(e){scheduleCloseLoading(2000);}
     setTimeout(function(){
-      try { init(); console.log('%c ✅ قاف راه‌اندازی شد ', 'background:#0ea472;color:#fff;padding:3px 10px;border-radius:6px'); }
-      catch(e){ console.error('INIT ERROR:', e); try { toast('❌ خطا: ' + e.message, 'err'); } catch(_){} closeLoading(); }
-    }, 500);
-    setTimeout(function(){ if (!loadingClosed) closeLoading(); }, 5500);
+      try{init();console.log('%c ✅ قاف راه‌اندازی شد ','background:#0ea472;color:#fff;padding:3px 10px;border-radius:6px');}
+      catch(e){console.error('INIT ERROR:',e);try{toast('❌ خطا: '+e.message,'err');}catch(_){}closeLoading();}
+    },500);
+    setTimeout(function(){if(!loadingClosed)closeLoading();},5500);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
-})();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){qafCheckAuth().then(start);});
+  else qafCheckAuth().then(start);
+})();;
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function(){
