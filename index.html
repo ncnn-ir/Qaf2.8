@@ -3470,6 +3470,41 @@ function showHtml(code, title){
 function openSide(){ $('#sideOverlay').classList.add('open'); renderProjList(); renderStats(); }
 function closeSide(){ $('#sideOverlay').classList.remove('open'); }
 
+/* ═══════════════ PROJECT STRUCTURE SCANNER ═══════════════ */
+function scanProjectStructure(project){
+  var issues=[], seen=Object.create(null), active=typeof WeakSet!=='undefined'?new WeakSet():null;
+  var stats={nodes:0,maxDepth:0,duplicateIds:0,missingIds:0,missingTitles:0,invalidChildren:0,invalidDone:0,cycles:0};
+  function walk(list,path,depth){
+    if(!Array.isArray(list)){stats.invalidChildren++;issues.push(path+': children باید آرایه باشد');return;}
+    stats.maxDepth=Math.max(stats.maxDepth,depth);
+    for(var i=0;i<list.length;i++){
+      var n=list[i], label=path+'/'+(i+1);
+      if(!n||typeof n!=='object'||Array.isArray(n)){issues.push(label+': آیتم معتبر نیست');continue;}
+      if(active&&active.has(n)){stats.cycles++;issues.push(label+': چرخه ارجاع در ساختار درختی');continue;}
+      if(active)active.add(n);
+      stats.nodes++;
+      if(n.id===undefined||n.id===null||String(n.id)===''){stats.missingIds++;issues.push(label+': شناسه ندارد');}
+      else{var key=String(n.id);if(seen[key]){stats.duplicateIds++;issues.push(label+': شناسه تکراری '+key+' (اولین مسیر '+seen[key]+')');}else seen[key]=label;}
+      if(!String(n.title||'').trim()){stats.missingTitles++;issues.push(label+': عنوان خالی است');}
+      if(n.done!==undefined&&typeof n.done!=='boolean'){stats.invalidDone++;issues.push(label+': مقدار done باید بولی باشد');}
+      if(depth>12)issues.push(label+': عمق بیش از ۱۲ سطح است');
+      if(n.children!==undefined){if(!Array.isArray(n.children)){stats.invalidChildren++;issues.push(label+': children آرایه نیست');}else walk(n.children,label,depth+1);}
+      if(active)active.delete(n);
+    }
+  }
+  walk(project&&project.nodes!==undefined?project.nodes:[],project&&project.name?project.name:'پروژه',1);
+  return {stats:stats,issues:issues};
+}
+function scanAllProjectStructures(){
+  var report={projects:0,nodes:0,issues:[],byProject:[]};
+  Object.keys(state.projects||{}).forEach(function(id){
+    var p=state.projects[id],r=scanProjectStructure(p);report.projects++;report.nodes+=r.stats.nodes;
+    report.byProject.push({id:id,name:p&&p.name||id,stats:r.stats,issueCount:r.issues.length});
+    r.issues.forEach(function(issue){report.issues.push((p&&p.name||id)+' — '+issue);});
+  });
+  return report;
+}
+
 /* ═══════════════ HEALTH ═══════════════ */
 function runHealth(){
   var lines = [];
@@ -3492,7 +3527,14 @@ function runHealth(){
   P('✅', 'رویداد: ' + faNum(state.events.length) + ' · بک‌آپ: ' + faNum(state.backups.length));
   P('✅', 'پکیج طراحی: ' + (state.settings.design || 'qaf'));
   P('✅', 'اندازه فونت: ' + faNum(state.settings.fontSize) + '٪');
-  H('۴. بررسی داده‌ها و ذخیره‌سازی');
+  var structureReport=scanAllProjectStructures();
+  H('۴. اسکن ساختار پروژه‌ها');
+  P(structureReport.issues.length?'⚠️':'✅','پروژه‌های اسکن‌شده: '+faNum(structureReport.projects)+' · آیتم‌ها: '+faNum(structureReport.nodes));
+  P(structureReport.issues.length?'⚠️':'✅','ایرادهای ساختاری: '+faNum(structureReport.issues.length));
+  structureReport.byProject.forEach(function(x){P(x.issueCount?'⚠️':'✅',x.name+': '+faNum(x.stats.nodes)+' آیتم، عمق '+faNum(x.stats.maxDepth)+', ایراد '+faNum(x.issueCount));});
+  structureReport.issues.slice(0,40).forEach(function(x){P('⚠️',x);});
+  if(structureReport.issues.length>40)P('ℹ️','برای نمایش کامل، '+faNum(structureReport.issues.length-40)+' مورد دیگر وجود دارد.');
+  H('۵. بررسی داده‌ها و ذخیره‌سازی');
   var duplicateEvents=0,eventSeen={};
   (state.events||[]).forEach(function(e){if(e&&e.id){if(eventSeen[e.id])duplicateEvents++;eventSeen[e.id]=true;}});
   var duplicateNodes=0,nodeSeen={};
@@ -3508,7 +3550,7 @@ function runHealth(){
   }catch(storageErr){P('❌','Local Storage در دسترس نیست');}
   P(window.isSecureContext?'✅':'⚠️','بستر امن HTTPS: '+(window.isSecureContext?'فعال':'غیرفعال (برخی APIها محدودند)'));
   P('serviceWorker' in navigator?'✅':'ℹ️','Service Worker: '+('serviceWorker' in navigator?'پشتیبانی می‌شود':'پشتیبانی نمی‌شود'));
-  H('۵. دیتابیس');
+  H('۶. دیتابیس');
   if (dbSyncEnabled) P('✅', 'MySQL Sync فعال'); else P('ℹ️', 'MySQL تنظیم نشده');
   var report = lines.join('\n');
   var box = $('#healthResult');
