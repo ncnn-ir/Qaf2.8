@@ -3756,9 +3756,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
         var gd=new Date(Number(start[1].slice(0,4)),Number(start[1].slice(4,6))-1,Number(start[1].slice(6,8)));
         if(isNaN(gd.getTime())) return;
         var j=JC.toJalali(gd),time=start[2]?start[2]+':'+start[3]:'';
-        var uid=get('UID')||uid('ics');
-        if(state.events.some(function(e){return e.id===uid;})) uid=uid+'-'+Math.random().toString(36).slice(2,7);
-        state.events.push({id:uid,jy:j.jy,jm:j.jm,jd:j.jd,key:jKey(j.jy,j.jm,j.jd),title:title,body:get('DESCRIPTION'),time:time,endTime:'',priority:'med',tag:'واردشده',projectId:'',allDay:!start[2],items:[],files:[],createdAt:nowStamp(),createdAtMs:Date.now()});
+        var eventUid=get('UID')||uid('ics');
+        if(state.events.some(function(e){return e.id===eventUid;})) eventUid=eventUid+'-'+Math.random().toString(36).slice(2,7);
+        state.events.push({id:eventUid,jy:j.jy,jm:j.jm,jd:j.jd,key:jKey(j.jy,j.jm,j.jd),title:title,body:get('DESCRIPTION'),time:time,endTime:'',priority:'med',tag:'واردشده',projectId:'',allDay:!start[2],items:[],files:[],createdAt:nowStamp(),createdAtMs:Date.now()});
         added++;
       });
       if(added){addLog('ورود تقویم ICS',String(added));saveState();renderNews();toast('✅ '+faNum(added)+' رویداد وارد شد','ok');}
