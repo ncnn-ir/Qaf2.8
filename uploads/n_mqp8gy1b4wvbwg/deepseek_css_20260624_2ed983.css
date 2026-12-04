@@ -1,0 +1,124 @@
+:root {
+    --bg: #f5f7fb; --card: #fff; --text: #1e293b; --sub: #64748b;
+    --border: #e2e8f0; --primary: #4f6ef7; --primary-light: #eef2ff;
+    --danger: #ef4444; --success: #10b981; --warning: #f59e0b; --accent: #8b5cf6;
+    --glass: rgba(255,255,255,0.8); --glass-border: rgba(255,255,255,0.5);
+    --shadow: 0 4px 12px rgba(0,0,0,0.06); --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+    --radius: 16px; --radius-sm: 10px; --transition: 0.25s ease;
+}
+.dark {
+    --bg: #0f1729; --card: #1e293b; --text: #e2e8f0; --sub: #94a3b8;
+    --border: #334155; --primary: #818cf8; --primary-light: #1e293b;
+    --glass: rgba(15,23,41,0.8); --glass-border: rgba(255,255,255,0.08);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Vazirmatn', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; display: flex;
+    transition: background var(--transition), color var(--transition);
+    overflow: hidden;
+}
+.app { display: flex; width: 100%; height: 100%; }
+.sidebar {
+    width: 300px; background: var(--card); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 20px; overflow-y: auto;
+    transition: transform 0.3s ease; z-index: 10;
+}
+.sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.sidebar-header h2 { font-size: 1.2rem; }
+.project-list { flex: 1; overflow-y: auto; }
+.project-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 12px; margin: 4px 0; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); cursor: pointer; transition: all 0.2s;
+    font-size: 0.9rem;
+}
+.project-item:hover, .project-item.active { background: var(--primary-light); border-color: var(--primary); }
+.project-item .code { font-size: 0.7rem; color: var(--sub); }
+.project-item .name { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-actions { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.header {
+    padding: 16px 24px; background: var(--glass); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;
+    align-items: center; z-index: 5;
+}
+.header-left, .header-right { display: flex; align-items: center; gap: 8px; }
+.header h1 { font-size: 1.3rem; font-weight: 700; }
+.content { flex: 1; padding: 20px; overflow-y: auto; overflow-x: hidden; }
+.tabs {
+    display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px;
+}
+.tab {
+    padding: 8px 18px; border-radius: 30px; cursor: pointer; font-size: 0.9rem;
+    background: var(--card); border: 1px solid var(--border); color: var(--sub);
+    transition: all 0.2s; white-space: nowrap;
+}
+.tab:hover { background: var(--primary-light); }
+.tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.card {
+    background: var(--card); border-radius: var(--radius); padding: 20px;
+    border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 16px;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field label { font-size: 0.8rem; color: var(--sub); font-weight: 500; }
+.field input, .field textarea, .field select {
+    width: 100%; padding: 10px; border-radius: var(--radius-sm);
+    border: 2px solid var(--border); background: var(--bg); color: var(--text);
+    font-family: inherit; font-size: 0.9rem; resize: vertical;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: var(--primary);
+}
+.btn {
+    padding: 8px 16px; border-radius: 30px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); cursor: pointer;
+    font-family: inherit; font-size: 0.9rem; transition: all 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { background: var(--primary-light); }
+.btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+.btn-primary:hover { opacity: 0.9; }
+.btn-danger { background: var(--danger); color: white; border-color: var(--danger); }
+.icon-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent;
+    cursor: pointer; font-size: 1.2rem; color: var(--text); transition: all var(--transition);
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { background: var(--primary-light); }
+.modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal {
+    background: var(--card); border-radius: var(--radius); padding: 24px;
+    width: 100%; max-width: 500px; box-shadow: var(--shadow-lg);
+}
+.modal-lg { max-width: 700px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.hidden { display: none !important; }
+.toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 200; }
+.toast {
+    background: var(--text); color: var(--bg); padding: 10px 24px;
+    border-radius: 30px; font-size: 0.9rem; box-shadow: var(--shadow-lg);
+    margin-top: 8px; animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } }
+.welcome-card { text-align: center; padding: 60px 20px; }
+.welcome-card h2 { font-size: 2rem; margin-bottom: 16px; }
+.subtitle { font-size: 1.2rem; color: var(--sub); }
+.hint { color: var(--sub); margin-top: 8px; }
+@media (max-width: 768px) {
+    .sidebar { position: fixed; right: 0; top: 0; bottom: 0; transform: translateX(100%); }
+    .sidebar.open { transform: translateX(0); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .menu-close { display: flex; }
+}
+@media (min-width: 769px) {
+    .menu-btn, .menu-close { display: none; }
+}

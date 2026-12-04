@@ -1,0 +1,28 @@
+{
+  "name": "قاف — استودیوی طراحی پروژه",
+  "short_name": "قاف",
+  "description": "مدیریت پروژه، رویداد و ایده‌های گروه هنری اقاقیا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#0b0d18",
+  "theme_color": "#0b0d18",
+  "categories": ["productivity", "business", "utilities"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "https://ncnn.ir/oi/Qaf.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
+    { "src": "https://ncnn.ir/oi/Qaf.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" },
+    { "src": "https://ncnn.ir/oi/Qaf.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "پروژه جدید", "short_name": "پروژه",   "url": "./index.html?action=new" },
+    { "name": "روزنامه",    "short_name": "روزنامه", "url": "./index.html?view=news" },
+    { "name": "تاریخچه",    "short_name": "تاریخچه", "url": "./index.html?view=history" }
+  ]
+}

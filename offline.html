@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d18">
+<title>آفلاین — قاف</title>
+<link rel="icon" type="image/webp" href="https://ncnn.ir/oi/Qaf.webp">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Vazirmatn',system-ui,sans-serif;background:radial-gradient(circle at 50% 50%,#15182a 0%,#08091a 70%,#04050f 100%);min-height:100dvh;display:flex;align-items:center;justify-content:center;color:#eef1fa;padding:20px;direction:rtl;overflow:hidden}
+.container{text-align:center;padding:2.5rem 2rem;max-width:420px;width:100%;background:rgba(24,28,46,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.09);border-radius:24px;box-shadow:0 22px 60px -20px rgba(0,0,0,.7);animation:popIn .5s cubic-bezier(.34,1.4,.5,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.logo{width:70px;height:70px;border-radius:20px;margin:0 auto 1rem;background:linear-gradient(135deg,#7c5cff,#a78bfa);display:grid;place-items:center;color:#fff;font-size:2rem;font-weight:900;box-shadow:0 10px 30px rgba(124,92,255,.5)}
+.icon{font-size:3.5rem;margin-bottom:1rem;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.05)}}
+h1{font-size:1.4rem;margin-bottom:.6rem;font-weight:900}
+p{opacity:.85;margin-bottom:1.8rem;line-height:1.9;font-size:.85rem}
+.btn{background:linear-gradient(135deg,#7c5cff,#a78bfa);color:#fff;border:none;padding:12px 28px;border-radius:50px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .3s cubic-bezier(.34,1.4,.5,1);box-shadow:0 6px 20px rgba(124,92,255,.4)}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 10px 28px rgba(124,92,255,.6)}
+.btn:active{transform:scale(.96)}
+.status{margin-top:1.5rem;padding-top:1.2rem;border-top:1px solid rgba(255,255,255,.09);font-size:.65rem;color:#6e7492;letter-spacing:.1em;font-family:monospace}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff8787;margin-inline-end:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">ق</div>
+  <div class="icon">📡</div>
+  <h1>شما آفلاین هستید</h1>
+  <p>اتصال اینترنت قطع است. نگران نباشید — تمام اطلاعات شما به‌صورت محلی ذخیره شده و به‌محض اتصال دوباره، همگام‌سازی خواهد شد.</p>
+  <button class="btn" onclick="location.reload()">🔄 تلاش مجدد</button>
+  <div class="status"><span class="dot"></span>QAF 2.4 · OFFLINE MODE</div>
+</div>
+</body>
+</html>

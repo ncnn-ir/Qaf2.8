@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design System · UI Kit Pro</title>
+
+    <!-- ============================================================
+    STYLE.CSS — All styles inlined for single-file delivery
+    ============================================================ -->
+    <style>
+        /* ============================================================
+               RESET & BASE
+               ============================================================ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* ----- Design Tokens (overridable via JS) ----- */
+            /* Colors */
+            --ds-primary: #6C5CE7;
+            --ds-primary-light: #8B7CF0;
+            --ds-primary-dark: #4A3DB5;
+            --ds-secondary: #00CEC9;
+            --ds-success: #00B894;
+            --ds-warning: #FDCB6E;
+            --ds-error: #E17055;
+            --ds-link: #0984E3;
+            --ds-text: #2D3436;
+            --ds-text-muted: #636E72;
+            --ds-background: #F8F9FA;
+            --ds-background-alt: #EDF0F5;
+
+            /* Spacing */
+            --ds-space-xs: 4px;
+            --ds-space-sm: 8px;
+            --ds-space-md: 16px;
+            --ds-space-lg: 24px;
+            --ds-space-xl: 32px;
+            --ds-space-xxl: 48px;
+
+            /* Typography */
+            --ds-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --ds-font-size-xs: 11px;
+            --ds-font-size-sm: 13px;
+            --ds-font-size-md: 15px;
+            --ds-font-size-lg: 18px;
+            --ds-font-size-xl: 22px;
+            --ds-font-size-xxl: 28px;
+            --ds-font-weight-normal: 400;
+            --ds-font-weight-medium: 500;
+            --ds-font-weight-semibold: 600;
+            --ds-font-weight-bold: 700;
+            --ds-line-height: 1.6;
+            --ds-letter-spacing: 0;
+
+            /* Shadows */
+            --ds-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --ds-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.10);
+            --ds-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+            --ds-shadow-xl: 0 16px 64px rgba(0, 0, 0, 0.14);
+
+            /* Borders */
+            --ds-border-width: 1px;
+            --ds-border-radius-sm: 6px;
+            --ds-border-radius-md: 10px;
+            --ds-border-radius-lg: 16px;
+            --ds-border-radius-xl: 24px;
+            --ds-border-radius-full: 9999px;
+
+            /* Transitions */
+            --ds-transition-duration: 0.25s;
+            --ds-transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+
+            /* Opacity & Blur */
+            --ds-opacity: 1;
+            --ds-blur: 0px;
+            --ds-backdrop-blur: 0px;
+
+            /* Z-Index */
+            --ds-z-dropdown: 1000;
+            --ds-z-sticky: 1020;
+            --ds-z-fixed: 1030;
+            --ds-z-modal-backdrop: 1040;
+            --ds-z-modal: 1050;
+            --ds-z-popover: 1060;
+            --ds-z-tooltip: 1070;
+
+            /* Glass */
+            --ds-glass-bg: rgba(255, 255, 255, 0.50);
+            --ds-glass-border: rgba(255, 255, 255, 0.30);
+            --ds-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ----- RTL direction ----- */
+        [dir="rtl"] {
+            --ds-letter-spacing: 0;
+        }
+
+        /* ----- Dark theme (via class) ----- */
+        .ds-theme-dark {
+            --ds-background: #1A1A2E;
+            --ds-background-alt: #16213E;
+            --ds-text: #EAEAEA;
+            --ds-text-muted: #A0A0B8;
+            --ds-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+            --ds-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+            --ds-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --ds-shadow-xl: 0 16px 64px rgba(0, 0, 0, 0.7);
+            --ds-glass-bg: rgba(26, 26, 46, 0.60);
+            --ds-glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        /* ----- Base ----- */
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--ds-font-family);
+            font-size: var(--ds-font-size-md);
+            font-weight: var(--ds-font-weight-normal);
+            line-height: var(--ds-line-height);
+            letter-spacing: var(--ds-letter-spacing);
+            color: var(--ds-text);
+            background: var(--ds-background);
+            transition: background var(--ds-transition-duration) var(--ds-transition-timing),
+                color var(--ds-transition-duration) var(--ds-transition-timing);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--ds-primary);
+            border-radius: var(--ds-border-radius-full);
+        }
+
+        a {
+            color: var(--ds-link);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+               LAYOUT
+               ============================================================ */
+        .ds-app {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* ----- Top Bar ----- */
+        .ds-topbar {
+            position: sticky;
+            top: 0;
+            z-index: var(--ds-z-sticky);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: var(--ds-space-sm);
+            padding: var(--ds-space-sm) var(--ds-space-lg);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(var(--ds-backdrop-blur) || 12px);
+            -webkit-backdrop-filter: blur(var(--ds-backdrop-blur) || 12px);
+            border-bottom: var(--ds-border-width) solid var(--ds-glass-border);
+            box-shadow: var(--ds-shadow-sm);
+        }
+
+        .ds-topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: var(--ds-space-sm);
+            font-weight: var(--ds-font-weight-bold);
+            font-size: var(--ds-font-size-lg);
+            color: var(--ds-primary);
+            white-space: nowrap;
+        }
+        .ds-topbar-brand svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .ds-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--ds-space-xs);
+            flex-wrap: wrap;
+        }
+
+        .ds-topbar-actions select,
+        .ds-topbar-actions button {
+            padding: var(--ds-space-xs) var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-sm);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(4px);
+            font-size: var(--ds-font-size-sm);
+            color: var(--ds-text);
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            outline: none;
+        }
+        .ds-topbar-actions select:hover,
+        .ds-topbar-actions button:hover {
+            background: var(--ds-primary);
+            color: #fff;
+            border-color: var(--ds-primary);
+        }
+        .ds-topbar-actions select:focus,
+        .ds-topbar-actions button:focus {
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.3);
+        }
+
+        /* ----- Main Layout ----- */
+        .ds-main {
+            display: flex;
+            flex: 1;
+        }
+
+        /* ----- Sidebar ----- */
+        .ds-sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(var(--ds-backdrop-blur) || 8px);
+            -webkit-backdrop-filter: blur(var(--ds-backdrop-blur) || 8px);
+            border-right: var(--ds-border-width) solid var(--ds-glass-border);
+            padding: var(--ds-space-md) 0;
+            overflow-y: auto;
+            height: calc(100vh - 64px);
+            position: sticky;
+            top: 64px;
+            transition: transform 0.3s var(--ds-transition-timing);
+        }
+        [dir="rtl"] .ds-sidebar {
+            border-right: none;
+            border-left: var(--ds-border-width) solid var(--ds-glass-border);
+        }
+
+        .ds-sidebar-search {
+            padding: 0 var(--ds-space-md) var(--ds-space-md);
+        }
+        .ds-sidebar-search input {
+            width: 100%;
+            padding: var(--ds-space-sm) var(--ds-space-md);
+            border-radius: var(--ds-border-radius-full);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(4px);
+            font-size: var(--ds-font-size-sm);
+            color: var(--ds-text);
+            outline: none;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-sidebar-search input:focus {
+            border-color: var(--ds-primary);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
+        }
+
+        .ds-sidebar-nav {
+            list-style: none;
+            padding: 0 var(--ds-space-sm);
+        }
+        .ds-sidebar-nav li {
+            padding: var(--ds-space-xs) var(--ds-space-md);
+            border-radius: var(--ds-border-radius-sm);
+            cursor: pointer;
+            font-size: var(--ds-font-size-sm);
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            color: var(--ds-text-muted);
+            display: flex;
+            align-items: center;
+            gap: var(--ds-space-sm);
+        }
+        .ds-sidebar-nav li:hover,
+        .ds-sidebar-nav li.active {
+            background: var(--ds-primary);
+            color: #fff;
+        }
+        .ds-sidebar-nav li .badge {
+            margin-left: auto;
+            font-size: var(--ds-font-size-xs);
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0 var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-full);
+        }
+        [dir="rtl"] .ds-sidebar-nav li .badge {
+            margin-left: 0;
+            margin-right: auto;
+        }
+
+        /* ----- Content ----- */
+        .ds-content {
+            flex: 1;
+            padding: var(--ds-space-lg);
+            overflow-y: auto;
+            max-width: 100%;
+        }
+
+        /* ============================================================
+               COMPONENT SECTIONS
+               ============================================================ */
+        .ds-section {
+            margin-bottom: var(--ds-space-xl);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(var(--ds-backdrop-blur) || 4px);
+            -webkit-backdrop-filter: blur(var(--ds-backdrop-blur) || 4px);
+            border-radius: var(--ds-border-radius-lg);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            overflow: hidden;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--ds-space-md) var(--ds-space-lg);
+            cursor: pointer;
+            user-select: none;
+            transition: background var(--ds-transition-duration) var(--ds-transition-timing);
+            gap: var(--ds-space-sm);
+        }
+        .ds-section-header:hover {
+            background: rgba(108, 92, 231, 0.05);
+        }
+        .ds-section-header h3 {
+            font-size: var(--ds-font-size-md);
+            font-weight: var(--ds-font-weight-semibold);
+        }
+        .ds-section-header .toggle-icon {
+            transition: transform var(--ds-transition-duration) var(--ds-transition-timing);
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-section.collapsed .ds-section-header .toggle-icon {
+            transform: rotate(-90deg);
+        }
+        .ds-section-body {
+            padding: var(--ds-space-md) var(--ds-space-lg) var(--ds-space-lg);
+            border-top: var(--ds-border-width) solid var(--ds-glass-border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--ds-space-md);
+            align-items: flex-start;
+        }
+        .ds-section.collapsed .ds-section-body {
+            display: none;
+        }
+
+        /* component preview wrapper */
+        .ds-component-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--ds-space-md);
+            align-items: center;
+            padding: var(--ds-space-sm) 0;
+            width: 100%;
+        }
+        .ds-component-preview>div,
+        .ds-component-preview>span,
+        .ds-component-preview>label {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--ds-space-xs);
+        }
+
+        /* ============================================================
+               COMPONENTS — Buttons
+               ============================================================ */
+        .ds-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--ds-space-xs);
+            padding: var(--ds-space-sm) var(--ds-space-lg);
+            border-radius: var(--ds-border-radius-md);
+            border: var(--ds-border-width) solid transparent;
+            font-family: inherit;
+            font-size: var(--ds-font-size-md);
+            font-weight: var(--ds-font-weight-medium);
+            line-height: 1.4;
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            text-decoration: none;
+            white-space: nowrap;
+            background: var(--ds-glass-bg);
+            color: var(--ds-text);
+            border-color: var(--ds-glass-border);
+            box-shadow: var(--ds-shadow-sm);
+            outline: none;
+            position: relative;
+        }
+        .ds-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--ds-shadow-md);
+        }
+        .ds-btn:active {
+            transform: translateY(0);
+            box-shadow: var(--ds-shadow-sm);
+        }
+        .ds-btn:focus-visible {
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.4);
+        }
+
+        .ds-btn-primary {
+            background: var(--ds-primary);
+            color: #fff;
+            border-color: var(--ds-primary);
+        }
+        .ds-btn-primary:hover {
+            background: var(--ds-primary-dark);
+            border-color: var(--ds-primary-dark);
+        }
+
+        .ds-btn-secondary {
+            background: var(--ds-secondary);
+            color: #fff;
+            border-color: var(--ds-secondary);
+        }
+        .ds-btn-secondary:hover {
+            filter: brightness(0.9);
+        }
+
+        .ds-btn-success {
+            background: var(--ds-success);
+            color: #fff;
+            border-color: var(--ds-success);
+        }
+        .ds-btn-success:hover {
+            filter: brightness(0.9);
+        }
+
+        .ds-btn-warning {
+            background: var(--ds-warning);
+            color: #2D3436;
+            border-color: var(--ds-warning);
+        }
+        .ds-btn-warning:hover {
+            filter: brightness(0.9);
+        }
+
+        .ds-btn-error {
+            background: var(--ds-error);
+            color: #fff;
+            border-color: var(--ds-error);
+        }
+        .ds-btn-error:hover {
+            filter: brightness(0.9);
+        }
+
+        .ds-btn-outline {
+            background: transparent;
+            border-color: var(--ds-primary);
+            color: var(--ds-primary);
+        }
+        .ds-btn-outline:hover {
+            background: var(--ds-primary);
+            color: #fff;
+        }
+
+        .ds-btn-ghost {
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+        }
+        .ds-btn-ghost:hover {
+            background: rgba(108, 92, 231, 0.08);
+        }
+
+        .ds-btn-sm {
+            padding: var(--ds-space-xs) var(--ds-space-md);
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-btn-lg {
+            padding: var(--ds-space-md) var(--ds-space-xl);
+            font-size: var(--ds-font-size-lg);
+        }
+        .ds-btn-icon {
+            padding: var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-full);
+            width: 40px;
+            height: 40px;
+        }
+        .ds-btn-icon-sm {
+            width: 32px;
+            height: 32px;
+            padding: var(--ds-space-xs);
+        }
+        .ds-btn-icon-lg {
+            width: 48px;
+            height: 48px;
+            padding: var(--ds-space-md);
+        }
+
+        .ds-btn-floating {
+            position: fixed;
+            bottom: var(--ds-space-xl);
+            right: var(--ds-space-xl);
+            width: 56px;
+            height: 56px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-primary);
+            color: #fff;
+            border: none;
+            box-shadow: var(--ds-shadow-lg);
+            font-size: var(--ds-font-size-xl);
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            z-index: var(--ds-z-fixed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ds-btn-floating:hover {
+            transform: scale(1.05);
+            box-shadow: var(--ds-shadow-xl);
+        }
+        [dir="rtl"] .ds-btn-floating {
+            right: auto;
+            left: var(--ds-space-xl);
+        }
+
+        /* ============================================================
+               COMPONENTS — Inputs
+               ============================================================ */
+        .ds-input {
+            display: inline-flex;
+            flex-direction: column;
+            gap: var(--ds-space-xs);
+            min-width: 160px;
+        }
+        .ds-input label {
+            font-size: var(--ds-font-size-sm);
+            font-weight: var(--ds-font-weight-medium);
+            color: var(--ds-text-muted);
+        }
+        .ds-input input,
+        .ds-input textarea,
+        .ds-input select {
+            padding: var(--ds-space-sm) var(--ds-space-md);
+            border-radius: var(--ds-border-radius-md);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(4px);
+            font-family: inherit;
+            font-size: var(--ds-font-size-md);
+            color: var(--ds-text);
+            outline: none;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            width: 100%;
+            min-width: 120px;
+        }
+        .ds-input input:focus,
+        .ds-input textarea:focus,
+        .ds-input select:focus {
+            border-color: var(--ds-primary);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
+        }
+        .ds-input input::placeholder,
+        .ds-input textarea::placeholder {
+            color: var(--ds-text-muted);
+            opacity: 0.6;
+        }
+        .ds-input textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .ds-input .hint {
+            font-size: var(--ds-font-size-xs);
+            color: var(--ds-text-muted);
+        }
+        .ds-input .error {
+            font-size: var(--ds-font-size-xs);
+            color: var(--ds-error);
+        }
+
+        /* ----- Checkbox, Radio, Switch ----- */
+        .ds-check {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--ds-space-sm);
+            cursor: pointer;
+            font-size: var(--ds-font-size-md);
+            user-select: none;
+        }
+        .ds-check input[type="checkbox"],
+        .ds-check input[type="radio"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-sm);
+            background: var(--ds-glass-bg);
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            position: relative;
+            flex-shrink: 0;
+        }
+        .ds-check input[type="checkbox"]:checked,
+        .ds-check input[type="radio"]:checked {
+            background: var(--ds-primary);
+            border-color: var(--ds-primary);
+        }
+        .ds-check input[type="checkbox"]:checked::after {
+            content: "✓";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .ds-check input[type="radio"] {
+            border-radius: var(--ds-border-radius-full);
+        }
+        .ds-check input[type="radio"]:checked::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: var(--ds-border-radius-full);
+        }
+        .ds-check input:focus-visible {
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.3);
+        }
+
+        /* Switch */
+        .ds-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--ds-space-sm);
+            cursor: pointer;
+            user-select: none;
+        }
+        .ds-switch input {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 44px;
+            height: 24px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-glass-border);
+            border: none;
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            position: relative;
+            flex-shrink: 0;
+        }
+        .ds-switch input::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            border-radius: var(--ds-border-radius-full);
+            background: #fff;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            box-shadow: var(--ds-shadow-sm);
+        }
+        .ds-switch input:checked {
+            background: var(--ds-primary);
+        }
+        .ds-switch input:checked::after {
+            left: 22px;
+        }
+        .ds-switch input:focus-visible {
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.3);
+        }
+        [dir="rtl"] .ds-switch input::after {
+            left: auto;
+            right: 2px;
+        }
+        [dir="rtl"] .ds-switch input:checked::after {
+            right: 22px;
+            left: auto;
+        }
+
+        /* ============================================================
+               COMPONENTS — Badge, Chip, Avatar
+               ============================================================ */
+        .ds-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-full);
+            font-size: var(--ds-font-size-xs);
+            font-weight: var(--ds-font-weight-semibold);
+            background: var(--ds-primary);
+            color: #fff;
+            height: 20px;
+            line-height: 20px;
+            white-space: nowrap;
+        }
+        .ds-badge-secondary {
+            background: var(--ds-secondary);
+        }
+        .ds-badge-success {
+            background: var(--ds-success);
+        }
+        .ds-badge-warning {
+            background: var(--ds-warning);
+            color: #2D3436;
+        }
+        .ds-badge-error {
+            background: var(--ds-error);
+        }
+
+        .ds-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--ds-space-xs);
+            padding: var(--ds-space-xs) var(--ds-space-md);
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-glass-bg);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            font-size: var(--ds-font-size-sm);
+            cursor: default;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-chip .remove {
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity var(--ds-transition-duration) var(--ds-transition-timing);
+            font-size: var(--ds-font-size-sm);
+            line-height: 1;
+        }
+        .ds-chip .remove:hover {
+            opacity: 1;
+        }
+
+        .ds-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-primary);
+            color: #fff;
+            font-weight: var(--ds-font-weight-semibold);
+            font-size: var(--ds-font-size-md);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .ds-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .ds-avatar-sm {
+            width: 32px;
+            height: 32px;
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-avatar-lg {
+            width: 56px;
+            height: 56px;
+            font-size: var(--ds-font-size-xl);
+        }
+
+        /* ============================================================
+               COMPONENTS — Card
+               ============================================================ */
+        .ds-card {
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(var(--ds-backdrop-blur) || 4px);
+            -webkit-backdrop-filter: blur(var(--ds-backdrop-blur) || 4px);
+            border-radius: var(--ds-border-radius-lg);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            padding: var(--ds-space-lg);
+            box-shadow: var(--ds-shadow-sm);
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            min-width: 160px;
+            max-width: 320px;
+        }
+        .ds-card:hover {
+            box-shadow: var(--ds-shadow-md);
+            transform: translateY(-2px);
+        }
+        .ds-card-glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .ds-card .title {
+            font-weight: var(--ds-font-weight-semibold);
+            font-size: var(--ds-font-size-lg);
+            margin-bottom: var(--ds-space-xs);
+        }
+        .ds-card .sub {
+            color: var(--ds-text-muted);
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-card .stat {
+            font-size: var(--ds-font-size-xxl);
+            font-weight: var(--ds-font-weight-bold);
+            color: var(--ds-primary);
+        }
+
+        /* ============================================================
+               COMPONENTS — Progress
+               ============================================================ */
+        .ds-progress {
+            width: 100%;
+            height: 8px;
+            background: var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-full);
+            overflow: hidden;
+            position: relative;
+        }
+        .ds-progress .bar {
+            height: 100%;
+            background: var(--ds-primary);
+            border-radius: var(--ds-border-radius-full);
+            transition: width var(--ds-transition-duration) var(--ds-transition-timing);
+            width: 0%;
+        }
+        .ds-progress .bar.success {
+            background: var(--ds-success);
+        }
+        .ds-progress .bar.warning {
+            background: var(--ds-warning);
+        }
+        .ds-progress .bar.error {
+            background: var(--ds-error);
+        }
+
+        .ds-progress-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: var(--ds-border-radius-full);
+            background: conic-gradient(var(--ds-primary) var(--pct, 0%), var(--ds-glass-border) var(--pct, 0%));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .ds-progress-circle .inner {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-glass-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--ds-font-size-sm);
+            font-weight: var(--ds-font-weight-semibold);
+        }
+
+        /* ============================================================
+               COMPONENTS — Toast / Alert
+               ============================================================ */
+        .ds-toast {
+            padding: var(--ds-space-md) var(--ds-space-lg);
+            border-radius: var(--ds-border-radius-md);
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            box-shadow: var(--ds-shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--ds-space-md);
+            max-width: 380px;
+            animation: ds-slide-in 0.4s var(--ds-transition-timing);
+        }
+        .ds-toast.success {
+            border-left: 4px solid var(--ds-success);
+        }
+        .ds-toast.error {
+            border-left: 4px solid var(--ds-error);
+        }
+        .ds-toast.warning {
+            border-left: 4px solid var(--ds-warning);
+        }
+        .ds-toast .close {
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity var(--ds-transition-duration) var(--ds-transition-timing);
+            background: none;
+            border: none;
+            font-size: var(--ds-font-size-lg);
+            color: var(--ds-text);
+        }
+        .ds-toast .close:hover {
+            opacity: 1;
+        }
+
+        @keyframes ds-slide-in {
+            from {
+                opacity: 0;
+                transform: translateX(20px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        /* ============================================================
+               COMPONENTS — Table
+               ============================================================ */
+        .ds-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--ds-border-radius-md);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+        }
+        .ds-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-table th {
+            text-align: left;
+            padding: var(--ds-space-sm) var(--ds-space-md);
+            background: var(--ds-glass-bg);
+            font-weight: var(--ds-font-weight-semibold);
+            border-bottom: var(--ds-border-width) solid var(--ds-glass-border);
+        }
+        .ds-table td {
+            padding: var(--ds-space-sm) var(--ds-space-md);
+            border-bottom: var(--ds-border-width) solid var(--ds-glass-border);
+        }
+        .ds-table tr:last-child td {
+            border-bottom: none;
+        }
+        [dir="rtl"] .ds-table th {
+            text-align: right;
+        }
+
+        /* ============================================================
+               COMPONENTS — Tabs
+               ============================================================ */
+        .ds-tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: var(--ds-border-width) solid var(--ds-glass-border);
+            flex-wrap: wrap;
+        }
+        .ds-tabs .tab {
+            padding: var(--ds-space-sm) var(--ds-space-lg);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            font-weight: var(--ds-font-weight-medium);
+            color: var(--ds-text-muted);
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            font-family: inherit;
+            font-size: var(--ds-font-size-md);
+        }
+        .ds-tabs .tab:hover {
+            color: var(--ds-text);
+        }
+        .ds-tabs .tab.active {
+            color: var(--ds-primary);
+            border-bottom-color: var(--ds-primary);
+        }
+        .ds-tabs .tab:focus-visible {
+            outline: 2px solid var(--ds-primary);
+            outline-offset: -2px;
+        }
+
+        /* ============================================================
+               COMPONENTS — Accordion
+               ============================================================ */
+        .ds-accordion {
+            width: 100%;
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-md);
+            overflow: hidden;
+        }
+        .ds-accordion-item {
+            border-bottom: var(--ds-border-width) solid var(--ds-glass-border);
+        }
+        .ds-accordion-item:last-child {
+            border-bottom: none;
+        }
+        .ds-accordion-header {
+            padding: var(--ds-space-md) var(--ds-space-lg);
+            cursor: pointer;
+            font-weight: var(--ds-font-weight-medium);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background var(--ds-transition-duration) var(--ds-transition-timing);
+            background: none;
+            border: none;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
+            font-size: var(--ds-font-size-md);
+            color: var(--ds-text);
+        }
+        .ds-accordion-header:hover {
+            background: rgba(108, 92, 231, 0.05);
+        }
+        .ds-accordion-header .icon {
+            transition: transform var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-accordion-item.open .ds-accordion-header .icon {
+            transform: rotate(180deg);
+        }
+        .ds-accordion-body {
+            padding: 0 var(--ds-space-lg) var(--ds-space-md);
+            display: none;
+        }
+        .ds-accordion-item.open .ds-accordion-body {
+            display: block;
+        }
+
+        /* ============================================================
+               COMPONENTS — Tooltip
+               ============================================================ */
+        .ds-tooltip-trigger {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .ds-tooltip {
+            position: absolute;
+            bottom: calc(100% + var(--ds-space-sm));
+            left: 50%;
+            transform: translateX(-50%);
+            padding: var(--ds-space-xs) var(--ds-space-md);
+            background: var(--ds-text);
+            color: var(--ds-background);
+            border-radius: var(--ds-border-radius-sm);
+            font-size: var(--ds-font-size-sm);
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            box-shadow: var(--ds-shadow-md);
+            z-index: var(--ds-z-tooltip);
+        }
+        .ds-tooltip-trigger:hover .ds-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-4px);
+        }
+        [dir="rtl"] .ds-tooltip {
+            left: auto;
+            right: 50%;
+            transform: translateX(50%);
+        }
+        [dir="rtl"] .ds-tooltip-trigger:hover .ds-tooltip {
+            transform: translateX(50%) translateY(-4px);
+        }
+
+        /* ============================================================
+               COMPONENTS — Dropdown
+               ============================================================ */
+        .ds-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .ds-dropdown-menu {
+            position: absolute;
+            top: calc(100% + var(--ds-space-xs));
+            left: 0;
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-md);
+            box-shadow: var(--ds-shadow-lg);
+            padding: var(--ds-space-xs) 0;
+            min-width: 160px;
+            z-index: var(--ds-z-dropdown);
+            opacity: 0;
+            transform: translateY(-8px) scale(0.96);
+            pointer-events: none;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-dropdown.open .ds-dropdown-menu {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: all;
+        }
+        .ds-dropdown-menu li {
+            list-style: none;
+            padding: var(--ds-space-sm) var(--ds-space-lg);
+            cursor: pointer;
+            transition: background var(--ds-transition-duration) var(--ds-transition-timing);
+            font-size: var(--ds-font-size-sm);
+            white-space: nowrap;
+        }
+        .ds-dropdown-menu li:hover {
+            background: rgba(108, 92, 231, 0.08);
+        }
+        .ds-dropdown-menu li:focus-visible {
+            outline: 2px solid var(--ds-primary);
+            outline-offset: -2px;
+        }
+        [dir="rtl"] .ds-dropdown-menu {
+            left: auto;
+            right: 0;
+        }
+
+        /* ============================================================
+               COMPONENTS — Modal
+               ============================================================ */
+        .ds-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: var(--ds-z-modal-backdrop);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-modal-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .ds-modal {
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-lg);
+            padding: var(--ds-space-xl);
+            max-width: 480px;
+            width: 90%;
+            box-shadow: var(--ds-shadow-xl);
+            transform: scale(0.92) translateY(20px);
+            transition: transform var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-modal-overlay.open .ds-modal {
+            transform: scale(1) translateY(0);
+        }
+        .ds-modal .title {
+            font-size: var(--ds-font-size-xl);
+            font-weight: var(--ds-font-weight-bold);
+            margin-bottom: var(--ds-space-sm);
+        }
+        .ds-modal .body {
+            margin-bottom: var(--ds-space-lg);
+        }
+        .ds-modal .actions {
+            display: flex;
+            gap: var(--ds-space-sm);
+            justify-content: flex-end;
+        }
+        [dir="rtl"] .ds-modal .actions {
+            justify-content: flex-start;
+        }
+
+        /* ============================================================
+               COMPONENTS — Pagination
+               ============================================================ */
+        .ds-pagination {
+            display: flex;
+            gap: var(--ds-space-xs);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .ds-pagination button {
+            padding: var(--ds-space-xs) var(--ds-space-md);
+            border-radius: var(--ds-border-radius-sm);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            cursor: pointer;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            font-family: inherit;
+            font-size: var(--ds-font-size-sm);
+            color: var(--ds-text);
+        }
+        .ds-pagination button:hover {
+            background: var(--ds-primary);
+            color: #fff;
+            border-color: var(--ds-primary);
+        }
+        .ds-pagination button.active {
+            background: var(--ds-primary);
+            color: #fff;
+            border-color: var(--ds-primary);
+        }
+        .ds-pagination button:focus-visible {
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.3);
+        }
+
+        /* ============================================================
+               COMPONENTS — Breadcrumb
+               ============================================================ */
+        .ds-breadcrumb {
+            display: flex;
+            gap: var(--ds-space-xs);
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: var(--ds-font-size-sm);
+            color: var(--ds-text-muted);
+        }
+        .ds-breadcrumb .sep {
+            color: var(--ds-text-muted);
+            opacity: 0.4;
+        }
+        .ds-breadcrumb a {
+            color: var(--ds-primary);
+            text-decoration: none;
+            transition: color var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-breadcrumb a:hover {
+            color: var(--ds-primary-dark);
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+               COMPONENTS — Skeleton
+               ============================================================ */
+        .ds-skeleton {
+            background: var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-sm);
+            animation: ds-shimmer 1.5s infinite;
+            min-height: 20px;
+            width: 100%;
+        }
+        .ds-skeleton-text {
+            height: 14px;
+            margin-bottom: var(--ds-space-xs);
+        }
+        .ds-skeleton-text:last-child {
+            margin-bottom: 0;
+        }
+        .ds-skeleton-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--ds-border-radius-full);
+        }
+
+        @keyframes ds-shimmer {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* ============================================================
+               COMPONENTS — Rating
+               ============================================================ */
+        .ds-rating {
+            display: inline-flex;
+            gap: var(--ds-space-xs);
+            direction: ltr;
+        }
+        .ds-rating .star {
+            font-size: var(--ds-font-size-xl);
+            cursor: pointer;
+            color: var(--ds-glass-border);
+            transition: color var(--ds-transition-duration) var(--ds-transition-timing);
+            background: none;
+            border: none;
+            padding: 0;
+            line-height: 1;
+        }
+        .ds-rating .star.active {
+            color: var(--ds-warning);
+        }
+        .ds-rating .star:hover {
+            color: var(--ds-warning);
+        }
+        .ds-rating .star:focus-visible {
+            outline: 2px solid var(--ds-primary);
+            border-radius: var(--ds-border-radius-sm);
+        }
+
+        /* ============================================================
+               COMPONENTS — Slider / Range
+               ============================================================ */
+        .ds-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 200px;
+            height: 6px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-glass-border);
+            outline: none;
+            transition: background var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-primary);
+            cursor: pointer;
+            box-shadow: var(--ds-shadow-sm);
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-range::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        .ds-range::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-primary);
+            cursor: pointer;
+            border: none;
+        }
+
+        /* ============================================================
+               COMPONENTS — Timeline
+               ============================================================ */
+        .ds-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: var(--ds-space-md);
+            padding-left: var(--ds-space-lg);
+            border-left: 2px solid var(--ds-glass-border);
+            width: 100%;
+        }
+        .ds-timeline-item {
+            position: relative;
+            padding-left: var(--ds-space-md);
+        }
+        .ds-timeline-item::before {
+            content: "";
+            position: absolute;
+            left: calc(-1 * var(--ds-space-lg) - 6px);
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: var(--ds-border-radius-full);
+            background: var(--ds-primary);
+            border: 2px solid var(--ds-background);
+        }
+        .ds-timeline-item .time {
+            font-size: var(--ds-font-size-xs);
+            color: var(--ds-text-muted);
+        }
+        .ds-timeline-item .title {
+            font-weight: var(--ds-font-weight-medium);
+        }
+        [dir="rtl"] .ds-timeline {
+            padding-left: 0;
+            padding-right: var(--ds-space-lg);
+            border-left: none;
+            border-right: 2px solid var(--ds-glass-border);
+        }
+        [dir="rtl"] .ds-timeline-item {
+            padding-left: 0;
+            padding-right: var(--ds-space-md);
+        }
+        [dir="rtl"] .ds-timeline-item::before {
+            left: auto;
+            right: calc(-1 * var(--ds-space-lg) - 6px);
+        }
+
+        /* ============================================================
+               RESPONSIVE
+               ============================================================ */
+        @media (max-width: 1024px) {
+            .ds-sidebar {
+                width: 200px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .ds-sidebar {
+                position: fixed;
+                top: 64px;
+                left: 0;
+                width: 280px;
+                height: calc(100vh - 64px);
+                transform: translateX(-100%);
+                z-index: var(--ds-z-fixed);
+                border-right: var(--ds-border-width) solid var(--ds-glass-border);
+                background: var(--ds-background);
+            }
+            .ds-sidebar.open {
+                transform: translateX(0);
+            }
+            [dir="rtl"] .ds-sidebar {
+                left: auto;
+                right: 0;
+                transform: translateX(100%);
+            }
+            [dir="rtl"] .ds-sidebar.open {
+                transform: translateX(0);
+            }
+
+            .ds-topbar {
+                padding: var(--ds-space-sm) var(--ds-space-md);
+            }
+            .ds-topbar-brand span {
+                display: none;
+            }
+            .ds-content {
+                padding: var(--ds-space-md);
+            }
+            .ds-section-body {
+                padding: var(--ds-space-md);
+            }
+            .ds-btn-floating {
+                width: 48px;
+                height: 48px;
+                font-size: var(--ds-font-size-lg);
+                bottom: var(--ds-space-md);
+                right: var(--ds-space-md);
+            }
+            [dir="rtl"] .ds-btn-floating {
+                right: auto;
+                left: var(--ds-space-md);
+            }
+            .ds-modal {
+                padding: var(--ds-space-lg);
+                max-width: 94%;
+            }
+            .ds-card {
+                max-width: 100%;
+            }
+            .ds-topbar-actions select,
+            .ds-topbar-actions button {
+                font-size: var(--ds-font-size-xs);
+                padding: var(--ds-space-xs) var(--ds-space-sm);
+            }
+            .ds-component-preview {
+                gap: var(--ds-space-sm);
+            }
+            .ds-component-preview>div,
+            .ds-component-preview>span,
+            .ds-component-preview>label {
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ds-content {
+                padding: var(--ds-space-sm);
+            }
+            .ds-section-body {
+                padding: var(--ds-space-sm);
+                gap: var(--ds-space-sm);
+            }
+            .ds-topbar {
+                gap: var(--ds-space-xs);
+            }
+            .ds-topbar-actions {
+                gap: var(--ds-space-xs);
+            }
+            .ds-topbar-actions select,
+            .ds-topbar-actions button {
+                font-size: 10px;
+                padding: 2px var(--ds-space-sm);
+            }
+            .ds-btn {
+                font-size: var(--ds-font-size-sm);
+                padding: var(--ds-space-xs) var(--ds-space-md);
+            }
+            .ds-btn-lg {
+                padding: var(--ds-space-sm) var(--ds-space-lg);
+                font-size: var(--ds-font-size-md);
+            }
+            .ds-input {
+                min-width: 100%;
+            }
+            .ds-input input,
+            .ds-input textarea,
+            .ds-input select {
+                min-width: 80px;
+            }
+            .ds-card {
+                min-width: 100%;
+            }
+            .ds-range {
+                width: 120px;
+            }
+            .ds-tabs .tab {
+                padding: var(--ds-space-xs) var(--ds-space-sm);
+                font-size: var(--ds-font-size-sm);
+            }
+        }
+
+        /* Hamburger */
+        .ds-hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: var(--ds-space-xs);
+        }
+        .ds-hamburger span {
+            display: block;
+            width: 24px;
+            height: 2px;
+            background: var(--ds-text);
+            border-radius: 2px;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        @media (max-width: 768px) {
+            .ds-hamburger {
+                display: flex;
+            }
+        }
+
+        /* ============================================================
+               THEME EDITOR PANEL (floating)
+               ============================================================ */
+        .ds-theme-panel {
+            position: fixed;
+            bottom: 80px;
+            right: var(--ds-space-xl);
+            width: 340px;
+            max-height: 60vh;
+            overflow-y: auto;
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            border-radius: var(--ds-border-radius-lg);
+            box-shadow: var(--ds-shadow-xl);
+            padding: var(--ds-space-lg);
+            z-index: var(--ds-z-fixed);
+            transform: translateY(20px) scale(0.96);
+            opacity: 0;
+            pointer-events: none;
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-theme-panel.open {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            pointer-events: all;
+        }
+        .ds-theme-panel .title {
+            font-weight: var(--ds-font-weight-semibold);
+            font-size: var(--ds-font-size-md);
+            margin-bottom: var(--ds-space-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .ds-theme-panel .close {
+            background: none;
+            border: none;
+            font-size: var(--ds-font-size-xl);
+            cursor: pointer;
+            color: var(--ds-text);
+            opacity: 0.5;
+            transition: opacity var(--ds-transition-duration) var(--ds-transition-timing);
+        }
+        .ds-theme-panel .close:hover {
+            opacity: 1;
+        }
+        .ds-theme-panel .field {
+            display: flex;
+            flex-direction: column;
+            gap: var(--ds-space-xs);
+            margin-bottom: var(--ds-space-sm);
+        }
+        .ds-theme-panel .field label {
+            font-size: var(--ds-font-size-xs);
+            font-weight: var(--ds-font-weight-medium);
+            color: var(--ds-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .ds-theme-panel .field input[type="color"] {
+            width: 100%;
+            height: 36px;
+            border: none;
+            border-radius: var(--ds-border-radius-sm);
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+        .ds-theme-panel .field input[type="range"] {
+            width: 100%;
+        }
+        .ds-theme-panel .field input[type="text"],
+        .ds-theme-panel .field select {
+            padding: var(--ds-space-xs) var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-sm);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            font-size: var(--ds-font-size-sm);
+            color: var(--ds-text);
+            outline: none;
+        }
+        .ds-theme-panel .field input[type="text"]:focus,
+        .ds-theme-panel .field select:focus {
+            border-color: var(--ds-primary);
+        }
+        .ds-theme-panel .row {
+            display: flex;
+            gap: var(--ds-space-sm);
+            flex-wrap: wrap;
+        }
+        .ds-theme-panel .row .field {
+            flex: 1;
+            min-width: 80px;
+        }
+
+        [dir="rtl"] .ds-theme-panel {
+            right: auto;
+            left: var(--ds-space-xl);
+        }
+
+        /* ============================================================
+               CSS EDITOR
+               ============================================================ */
+        .ds-css-editor {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--ds-glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: var(--ds-border-width) solid var(--ds-glass-border);
+            box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.08);
+            z-index: var(--ds-z-fixed);
+            padding: var(--ds-space-md) var(--ds-space-lg);
+            max-height: 40vh;
+            transition: max-height var(--ds-transition-duration) var(--ds-transition-timing);
+            overflow: hidden;
+        }
+        .ds-css-editor.collapsed {
+            max-height: 48px;
+        }
+        .ds-css-editor .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--ds-space-sm);
+            flex-wrap: wrap;
+            gap: var(--ds-space-sm);
+        }
+        .ds-css-editor .editor-header .title {
+            font-weight: var(--ds-font-weight-semibold);
+            font-size: var(--ds-font-size-sm);
+            display: flex;
+            align-items: center;
+            gap: var(--ds-space-sm);
+        }
+        .ds-css-editor .editor-header .actions {
+            display: flex;
+            gap: var(--ds-space-xs);
+            flex-wrap: wrap;
+        }
+        .ds-css-editor .editor-header .actions button {
+            padding: var(--ds-space-xs) var(--ds-space-sm);
+            border-radius: var(--ds-border-radius-sm);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: var(--ds-glass-bg);
+            cursor: pointer;
+            font-size: var(--ds-font-size-xs);
+            transition: all var(--ds-transition-duration) var(--ds-transition-timing);
+            font-family: inherit;
+            color: var(--ds-text);
+        }
+        .ds-css-editor .editor-header .actions button:hover {
+            background: var(--ds-primary);
+            color: #fff;
+            border-color: var(--ds-primary);
+        }
+        .ds-css-editor textarea {
+            width: 100%;
+            height: calc(100% - 48px);
+            min-height: 120px;
+            padding: var(--ds-space-md);
+            border-radius: var(--ds-border-radius-md);
+            border: var(--ds-border-width) solid var(--ds-glass-border);
+            background: rgba(0, 0, 0, 0.04);
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: var(--ds-font-size-sm);
+            line-height: 1.6;
+            color: var(--ds-text);
+            resize: vertical;
+            outline: none;
+            transition: border var(--ds-transition-duration) var(--ds-transition-timing);
+            tab-size: 2;
+        }
+        .ds-css-editor textarea:focus {
+            border-color: var(--ds-primary);
+        }
+        .ds-css-editor .toggle-editor {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: var(--ds-font-size-lg);
+            color: var(--ds-text);
+            opacity: 0.5;
+            transition: opacity var(--ds-transition-duration) var(--ds-transition-timing);
+            padding: 0 var(--ds-space-sm);
+        }
+        .ds-css-editor .toggle-editor:hover {
+            opacity: 1;
+        }
+        .ds-css-editor .status {
+            font-size: var(--ds-font-size-xs);
+            color: var(--ds-text-muted);
+            padding: var(--ds-space-xs) 0;
+        }
+
+        /* ============================================================
+               UTILITY
+               ============================================================ */
+        .ds-gap-sm {
+            gap: var(--ds-space-sm);
+        }
+        .ds-gap-md {
+            gap: var(--ds-space-md);
+        }
+        .ds-flex {
+            display: flex;
+        }
+        .ds-flex-wrap {
+            flex-wrap: wrap;
+        }
+        .ds-items-center {
+            align-items: center;
+        }
+        .ds-mt-sm {
+            margin-top: var(--ds-space-sm);
+        }
+        .ds-mb-sm {
+            margin-bottom: var(--ds-space-sm);
+        }
+        .ds-w-full {
+            width: 100%;
+        }
+        .ds-text-center {
+            text-align: center;
+        }
+        .ds-text-muted {
+            color: var(--ds-text-muted);
+        }
+        .ds-text-sm {
+            font-size: var(--ds-font-size-sm);
+        }
+        .ds-text-xs {
+            font-size: var(--ds-font-size-xs);
+        }
+
+        /* Neumorphism toggle */
+        .ds-neumorphism .ds-card,
+        .ds-neumorphism .ds-btn:not(.ds-btn-primary):not(.ds-btn-secondary):not(.ds-btn-success):not(.ds-btn-warning):not(.ds-btn-error),
+        .ds-neumorphism .ds-input input,
+        .ds-neumorphism .ds-input textarea,
+        .ds-neumorphism .ds-input select,
+        .ds-neumorphism .ds-chip {
+            box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.08),
+                -6px -6px 12px rgba(255, 255, 255, 0.6);
+            background: var(--ds-background);
+            border-color: transparent;
+        }
+        .ds-neumorphism .ds-btn:not(.ds-btn-primary):not(.ds-btn-secondary):not(.ds-btn-success):not(.ds-btn-warning):not(.ds-btn-error):hover {
+            box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.08),
+                -3px -3px 8px rgba(255, 255, 255, 0.6);
+            transform: none;
+        }
+
+        /* ============================================================
+               ACCESSIBILITY: Focus ring
+               ============================================================ */
+        :focus-visible {
+            outline: 2px solid var(--ds-primary);
+            outline-offset: 2px;
+        }
+
+        /* ============================================================
+               PRINT
+               ============================================================ */
+        @media print {
+            .ds-sidebar,
+            .ds-topbar,
+            .ds-theme-panel,
+            .ds-css-editor,
+            .ds-btn-floating {
+                display: none !important;
+            }
+            .ds-content {
+                padding: 0 !important;
+            }
+            .ds-section {
+                break-inside: avoid;
+                box-shadow: none !important;
+                border: 1px solid #ddd !important;
+            }
+        }
+
+        /* ============================================================
+               CHARTS (simple inline SVG)
+               ============================================================ */
+        .ds-chart {
+            display: inline-block;
+            width: 120px;
+            height: 80px;
+        }
+        .ds-chart svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================================
+    APP
+    ============================================================ -->
+    <div class="ds-app" id="app">
+
+        <!-- TOPBAR -->
+        <header class="ds-topbar" id="topbar">
+            <div style="display:flex;align-items:center;gap:var(--ds-space-sm)">
+                <button class="ds-hamburger" id="hamburger" aria-label="Toggle navigation">
+                    <span></span><span></span><span></span>
+                </button>
+                <div class="ds-topbar-brand">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                    <span>UI Kit Pro</span>
+                </div>
+            </div>
+
+            <div class="ds-topbar-actions">
+                <select id="langSelect" aria-label="Language">
+                    <option value="en">🇬🇧 EN</option>
+                    <option value="fa">🇮🇷 FA</option>
+                </select>
+                <button id="rtlToggle" aria-label="Toggle RTL">↔ RTL</button>
+                <button id="themeToggle" aria-label="Toggle theme panel">🎨 Theme</button>
+                <button id="darkToggle" aria-label="Toggle dark mode">🌙 Dark</button>
+                <button id="neumorphToggle" aria-label="Toggle Neumorphism">✨ Neo</button>
+                <button id="editorToggle" aria-label="Toggle CSS editor">&lt;/&gt; CSS</button>
+            </div>
+        </header>
+
+        <!-- MAIN -->
+        <div class="ds-main">
+
+            <!-- SIDEBAR -->
+            <nav class="ds-sidebar" id="sidebar" role="navigation" aria-label="Component navigation">
+                <div class="ds-sidebar-search">
+                    <input type="text" id="componentSearch" placeholder="🔍 Search components…" aria-label="Search components" />
+                </div>
+                <ul class="ds-sidebar-nav" id="sidebarNav">
+                    <!-- populated by JS -->
+                </ul>
+            </nav>
+
+            <!-- CONTENT -->
+            <main class="ds-content" id="content" role="main">
+                <!-- All component sections rendered by JS -->
+            </main>
+        </div>
+
+        <!-- FLOATING BUTTON -->
+        <button class="ds-btn-floating" id="floatingBtn" aria-label="Quick actions">+</button>
+
+        <!-- THEME PANEL -->
+        <div class="ds-theme-panel" id="themePanel" role="dialog" aria-label="Theme editor">
+            <div class="title">
+                <span>🎨 Theme Editor</span>
+                <button class="close" id="themePanelClose" aria-label="Close theme panel">✕</button>
+            </div>
+            <div id="themeControls">
+                <!-- populated by JS -->
+            </div>
+            <div style="margin-top:var(--ds-space-md);display:flex;gap:var(--ds-space-xs);flex-wrap:wrap">
+                <button id="exportTheme" class="ds-btn ds-btn-sm ds-btn-outline">📤 Export</button>
+                <button id="importTheme" class="ds-btn ds-btn-sm ds-btn-outline">📥 Import</button>
+                <button id="resetTheme" class="ds-btn ds-btn-sm ds-btn-error">↺ Reset</button>
+            </div>
+            <input type="file" id="themeFileInput" accept=".json" style="display:none" />
+        </div>
+
+        <!-- CSS EDITOR -->
+        <div class="ds-css-editor" id="cssEditor">
+            <div class="editor-header">
+                <div class="title">
+                    <span>&lt;/&gt; CSS Live Editor</span>
+                    <span class="status" id="cssStatus">Ready</span>
+                </div>
+                <div class="actions">
+                    <button id="cssUndo" title="Undo">↩ Undo</button>
+                    <button id="cssRedo" title="Redo">↪ Redo</button>
+                    <button id="cssFormat" title="Format">✨ Format</button>
+                    <button id="cssReset" title="Reset">🗑 Reset</button>
+                    <button class="toggle-editor" id="cssCollapseToggle" aria-label="Toggle editor">⌃</button>
+                </div>
+            </div>
+            <textarea id="cssTextarea" spellcheck="false" placeholder="/* Write custom CSS here — applies instantly */&#10;.btn { background: red; }"></textarea>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    APP.JS — All JavaScript
+    ============================================================ -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ============================================================
+            // DESIGN TOKENS (defaults)
+            // ============================================================
+            const DEFAULT_TOKENS = {
+                '--ds-primary': '#6C5CE7',
+                '--ds-secondary': '#00CEC9',
+                '--ds-success': '#00B894',
+                '--ds-warning': '#FDCB6E',
+                '--ds-error': '#E17055',
+                '--ds-link': '#0984E3',
+                '--ds-text': '#2D3436',
+                '--ds-text-muted': '#636E72',
+                '--ds-background': '#F8F9FA',
+                '--ds-background-alt': '#EDF0F5',
+                '--ds-border-radius-sm': '6px',
+                '--ds-border-radius-md': '10px',
+                '--ds-border-radius-lg': '16px',
+                '--ds-border-radius-xl': '24px',
+                '--ds-border-radius-full': '9999px',
+                '--ds-shadow-sm': '0 1px 3px rgba(0,0,0,0.08)',
+                '--ds-shadow-md': '0 4px 16px rgba(0,0,0,0.10)',
+                '--ds-shadow-lg': '0 8px 32px rgba(0,0,0,0.12)',
+                '--ds-shadow-xl': '0 16px 64px rgba(0,0,0,0.14)',
+                '--ds-space-xs': '4px',
+                '--ds-space-sm': '8px',
+                '--ds-space-md': '16px',
+                '--ds-space-lg': '24px',
+                '--ds-space-xl': '32px',
+                '--ds-space-xxl': '48px',
+                '--ds-font-family': "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                '--ds-font-size-xs': '11px',
+                '--ds-font-size-sm': '13px',
+                '--ds-font-size-md': '15px',
+                '--ds-font-size-lg': '18px',
+                '--ds-font-size-xl': '22px',
+                '--ds-font-size-xxl': '28px',
+                '--ds-font-weight-normal': '400',
+                '--ds-font-weight-medium': '500',
+                '--ds-font-weight-semibold': '600',
+                '--ds-font-weight-bold': '700',
+                '--ds-line-height': '1.6',
+                '--ds-letter-spacing': '0',
+                '--ds-transition-duration': '0.25s',
+                '--ds-transition-timing': 'cubic-bezier(0.4, 0, 0.2, 1)',
+                '--ds-opacity': '1',
+                '--ds-blur': '0px',
+                '--ds-backdrop-blur': '0px',
+                '--ds-glass-bg': 'rgba(255,255,255,0.50)',
+                '--ds-glass-border': 'rgba(255,255,255,0.30)',
+                '--ds-glass-shadow': '0 8px 32px rgba(0,0,0,0.08)',
+                '--ds-z-dropdown': '1000',
+                '--ds-z-sticky': '1020',
+                '--ds-z-fixed': '1030',
+                '--ds-z-modal-backdrop': '1040',
+                '--ds-z-modal': '1050',
+                '--ds-z-popover': '1060',
+                '--ds-z-tooltip': '1070',
+            };
+
+            // ============================================================
+            // STATE
+            // ============================================================
+            let currentTokens = { ...DEFAULT_TOKENS };
+            let isRTL = false;
+            let isDark = false;
+            let isNeumorph = false;
+            let isEditorOpen = true;
+            let isThemePanelOpen = false;
+            let isSidebarOpen = false;
+
+            // CSS Editor history
+            let cssHistory = [];
+            let cssHistoryIndex = -1;
+            let cssCurrent = '';
+
+            // Component data
+            const COMPONENT_GROUPS = [
+                { id: 'buttons', label: 'Buttons' },
+                { id: 'inputs', label: 'Inputs' },
+                { id: 'feedback', label: 'Feedback' },
+                { id: 'data', label: 'Data Display' },
+                { id: 'navigation', label: 'Navigation' },
+                { id: 'forms', label: 'Form Controls' },
+                { id: 'layout', label: 'Layout' },
+                { id: 'charts', label: 'Charts' },
+                { id: 'misc', label: 'Miscellaneous' },
+            ];
+
+            // ============================================================
+            // DOM REFS
+            // ============================================================
+            const root = document.documentElement;
+            const content = document.getElementById('content');
+            const sidebarNav = document.getElementById('sidebarNav');
+            const searchInput = document.getElementById('componentSearch');
+            const themePanel = document.getElementById('themePanel');
+            const themeControls = document.getElementById('themeControls');
+            const cssTextarea = document.getElementById('cssTextarea');
+            const cssStatus = document.getElementById('cssStatus');
+            const sidebar = document.getElementById('sidebar');
+            const hamburger = document.getElementById('hamburger');
+
+            // ============================================================
+            // TOKEN HELPERS
+            // ============================================================
+            function applyTokens(tokens) {
+                for (const [key, value] of Object.entries(tokens)) {
+                    root.style.setProperty(key, value);
+                }
+                // Also update any inline style on body for glass effects
+                document.body.style.setProperty('--ds-glass-bg', tokens['--ds-glass-bg'] || DEFAULT_TOKENS['--ds-glass-bg']);
+            }
+
+            function getToken(key) {
+                return currentTokens[key] || DEFAULT_TOKENS[key] || '';
+            }
+
+            function setToken(key, value) {
+                currentTokens[key] = value;
+                root.style.setProperty(key, value);
+                // If it's a color, update related computed styles
+                if (key === '--ds-primary') {
+                    // Update primary-related elements
+                }
+                updateThemeControls();
+            }
+
+            // ============================================================
+            // RENDER: SIDEBAR NAV
+            // ============================================================
+            function renderSidebar() {
+                const lang = document.getElementById('langSelect').value;
+                const labels = {
+                    en: COMPONENT_GROUPS.map(g => g.label),
+                    fa: ['دکمه‌ها', 'ورودی‌ها', 'بازخورد', 'نمایش داده', 'ناوبری', 'کنترل‌های فرم', 'چیدمان', 'نمودارها',
+                        'متفرقه'
+                    ]
+                };
+                const labelMap = lang === 'fa' ? labels.fa : labels.en;
+                let html = '';
+                COMPONENT_GROUPS.forEach((g, i) => {
+                    const label = labelMap[i] || g.label;
+                    html += `<li data-target="${g.id}" class="${i===0?'active':''}">${label} <span class="badge">●</span></li>`;
+                });
+                sidebarNav.innerHTML = html;
+
+                // Click to scroll
+                sidebarNav.querySelectorAll('li').forEach(li => {
+                    li.addEventListener('click', function() {
+                        const id = this.dataset.target;
+                        const section = document.getElementById('section-' + id);
+                        if (section) {
+                            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                        sidebarNav.querySelectorAll('li').forEach(l => l.classList.remove('active'));
+                        this.classList.add('active');
+                        if (window.innerWidth <= 768) {
+                            sidebar.classList.remove('open');
+                            isSidebarOpen = false;
+                        }
+                    });
+                });
+            }
+
+            // ============================================================
+            // RENDER: COMPONENTS
+            // ============================================================
+            function renderComponents() {
+                const lang = document.getElementById('langSelect').value;
+                const t = (en, fa) => lang === 'fa' ? fa : en;
+
+                // Build sections
+                let html = '';
+
+                // ---- Buttons ----
+                html += `
+              <section class="ds-section" id="section-buttons">
+                <div class="ds-section-header" data-toggle="section-buttons">
+                  <h3>${t('Buttons','دکمه‌ها')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div class="ds-component-preview">
+                    <button class="ds-btn ds-btn-primary">Primary</button>
+                    <button class="ds-btn ds-btn-secondary">Secondary</button>
+                    <button class="ds-btn ds-btn-success">Success</button>
+                    <button class="ds-btn ds-btn-warning">Warning</button>
+                    <button class="ds-btn ds-btn-error">Error</button>
+                    <button class="ds-btn ds-btn-outline">Outline</button>
+                    <button class="ds-btn ds-btn-ghost">Ghost</button>
+                    <button class="ds-btn ds-btn-sm">Small</button>
+                    <button class="ds-btn ds-btn-lg">Large</button>
+                    <button class="ds-btn ds-btn-icon" aria-label="Icon button">⭐</button>
+                    <button class="ds-btn ds-btn-primary ds-btn-icon" aria-label="Icon button">❤</button>
+                  </div>
+                  <div class="ds-component-preview">
+                    <span class="ds-text-sm ds-text-muted">${t('Sizes','سایزها')}:</span>
+                    <button class="ds-btn ds-btn-primary ds-btn-sm">Sm</button>
+                    <button class="ds-btn ds-btn-primary">Md</button>
+                    <button class="ds-btn ds-btn-primary ds-btn-lg">Lg</button>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Inputs ----
+                html += `
+              <section class="ds-section" id="section-inputs">
+                <div class="ds-section-header" data-toggle="section-inputs">
+                  <h3>${t('Inputs','ورودی‌ها')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div class="ds-input">
+                    <label>${t('Text','متن')}</label>
+                    <input type="text" placeholder="${t('Enter text...','متن را وارد کنید...')}" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Email','ایمیل')}</label>
+                    <input type="email" placeholder="email@example.com" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Password','رمز عبور')}</label>
+                    <input type="password" placeholder="••••••••" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Textarea','متن بلند')}</label>
+                    <textarea placeholder="${t('Write something...','چیزی بنویسید...')}"></textarea>
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Number','عدد')}</label>
+                    <input type="number" placeholder="42" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Date','تاریخ')}</label>
+                    <input type="date" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Search','جستجو')}</label>
+                    <input type="search" placeholder="${t('Search...','جستجو...')}" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Color','رنگ')}</label>
+                    <input type="color" value="#6C5CE7" />
+                  </div>
+                  <div class="ds-input">
+                    <label>${t('Range','محدوده')}</label>
+                    <input type="range" class="ds-range" min="0" max="100" value="50" />
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Feedback ----
+                html += `
+              <section class="ds-section" id="section-feedback">
+                <div class="ds-section-header" data-toggle="section-feedback">
+                  <h3>${t('Feedback','بازخورد')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div class="ds-toast success">✅ ${t('Success! Operation completed.','موفق! عملیات با موفقیت انجام شد.')} <button class="close">✕</button></div>
+                  <div class="ds-toast error">❌ ${t('Error! Something went wrong.','خطا! مشکلی پیش آمد.')} <button class="close">✕</button></div>
+                  <div class="ds-toast warning">⚠️ ${t('Warning! Please check.','هشدار! لطفاً بررسی کنید.')} <button class="close">✕</button></div>
+                  <div class="ds-card">
+                    <div class="title">${t('Card Title','عنوان کارت')}</div>
+                    <div class="sub">${t('This is a glass card with subtle styling.','این یک کارت شیشه‌ای با استایل ملایم است.')}</div>
+                    <button class="ds-btn ds-btn-primary ds-btn-sm ds-mt-sm">${t('Action','اقدام')}</button>
+                  </div>
+                  <div class="ds-card ds-card-glass">
+                    <div class="title">✨ ${t('Glass Card','کارت شیشه‌ای')}</div>
+                    <div class="sub">${t('Frosted glass effect.','اثر شیشه مات.')}</div>
+                  </div>
+                  <div class="ds-card">
+                    <div class="stat">$12,430</div>
+                    <div class="sub">${t('Total Revenue','درآمد کل')}</div>
+                    <div class="ds-progress" style="margin-top:var(--ds-space-sm)"><div class="bar" style="width:78%"></div></div>
+                  </div>
+                  <div class="ds-progress-circle" style="--pct:65%"><div class="inner">65%</div></div>
+                </div>
+              </section>
+            `;
+
+                // ---- Data Display ----
+                html += `
+              <section class="ds-section" id="section-data">
+                <div class="ds-section-header" data-toggle="section-data">
+                  <h3>${t('Data Display','نمایش داده')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div style="display:flex;flex-wrap:wrap;gap:var(--ds-space-md);align-items:center;width:100%">
+                    <span class="ds-badge">${t('Badge','نشان')}</span>
+                    <span class="ds-badge ds-badge-secondary">${t('Secondary','ثانویه')}</span>
+                    <span class="ds-badge ds-badge-success">${t('Success','موفق')}</span>
+                    <span class="ds-badge ds-badge-warning">${t('Warning','هشدار')}</span>
+                    <span class="ds-badge ds-badge-error">${t('Error','خطا')}</span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:var(--ds-space-md);align-items:center;width:100%">
+                    <span class="ds-chip">${t('Chip','برچسب')} <span class="remove">✕</span></span>
+                    <span class="ds-chip">${t('React','ری‌اکت')} <span class="remove">✕</span></span>
+                    <span class="ds-chip">${t('Vue','ویو')} <span class="remove">✕</span></span>
+                    <span class="ds-chip">${t('Angular','انگولار')} <span class="remove">✕</span></span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:var(--ds-space-md);align-items:center;width:100%">
+                    <span class="ds-avatar">JD</span>
+                    <span class="ds-avatar ds-avatar-sm">SM</span>
+                    <span class="ds-avatar ds-avatar-lg">AL</span>
+                    <span class="ds-avatar" style="background:var(--ds-success)">✓</span>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-skeleton ds-skeleton-text" style="width:60%"></div>
+                    <div class="ds-skeleton ds-skeleton-text" style="width:80%"></div>
+                    <div class="ds-skeleton ds-skeleton-text" style="width:40%"></div>
+                    <div class="ds-skeleton ds-skeleton-circle" style="margin-top:var(--ds-space-sm)"></div>
+                  </div>
+                  <div style="width:100%;margin-top:var(--ds-space-sm)">
+                    <div class="ds-table-wrap">
+                      <table class="ds-table">
+                        <thead><tr><th>${t('Name','نام')}</th><th>${t('Role','نقش')}</th><th>${t('Status','وضعیت')}</th></tr></thead>
+                        <tbody>
+                          <tr><td>Alice</td><td>${t('Admin','مدیر')}</td><td><span class="ds-badge ds-badge-success">${t('Active','فعال')}</span></td></tr>
+                          <tr><td>Bob</td><td>${t('User','کاربر')}</td><td><span class="ds-badge ds-badge-warning">${t('Pending','در انتظار')}</span></td></tr>
+                          <tr><td>Carol</td><td>${t('Moderator','مدیریت')}</td><td><span class="ds-badge ds-badge-error">${t('Inactive','غیرفعال')}</span></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Navigation ----
+                html += `
+              <section class="ds-section" id="section-navigation">
+                <div class="ds-section-header" data-toggle="section-navigation">
+                  <h3>${t('Navigation','ناوبری')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div style="width:100%">
+                    <div class="ds-tabs">
+                      <button class="tab active">${t('Tab 1','تب ۱')}</button>
+                      <button class="tab">${t('Tab 2','تب ۲')}</button>
+                      <button class="tab">${t('Tab 3','تب ۳')}</button>
+                    </div>
+                  </div>
+                  <div style="width:100%">
+                    <nav class="ds-breadcrumb">
+                      <a href="#">${t('Home','خانه')}</a>
+                      <span class="sep">/</span>
+                      <a href="#">${t('Library','کتابخانه')}</a>
+                      <span class="sep">/</span>
+                      <span>${t('Current','جاری')}</span>
+                    </nav>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-pagination">
+                      <button>‹</button>
+                      <button class="active">1</button>
+                      <button>2</button>
+                      <button>3</button>
+                      <button>›</button>
+                    </div>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-dropdown">
+                      <button class="ds-btn ds-btn-outline" id="dropdownTrigger">${t('Dropdown','منوی کشویی')} ▾</button>
+                      <ul class="ds-dropdown-menu">
+                        <li>${t('Profile','پروفایل')}</li>
+                        <li>${t('Settings','تنظیمات')}</li>
+                        <li>${t('Logout','خروج')}</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-accordion">
+                      <div class="ds-accordion-item open">
+                        <button class="ds-accordion-header">${t('Accordion Item 1','بخش اول')} <span class="icon">▾</span></button>
+                        <div class="ds-accordion-body">${t('This is the content of the first accordion item.','این محتوای بخش اول است.')}</div>
+                      </div>
+                      <div class="ds-accordion-item">
+                        <button class="ds-accordion-header">${t('Accordion Item 2','بخش دوم')} <span class="icon">▾</span></button>
+                        <div class="ds-accordion-body">${t('Content for the second item.','محتوای بخش دوم.')}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Form Controls ----
+                html += `
+              <section class="ds-section" id="section-forms">
+                <div class="ds-section-header" data-toggle="section-forms">
+                  <h3>${t('Form Controls','کنترل‌های فرم')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <label class="ds-check"><input type="checkbox" checked /> ${t('Checkbox','چک‌باکس')}</label>
+                  <label class="ds-check"><input type="radio" name="radioGroup" /> ${t('Radio 1','رادیو ۱')}</label>
+                  <label class="ds-check"><input type="radio" name="radioGroup" checked /> ${t('Radio 2','رادیو ۲')}</label>
+                  <label class="ds-switch"><input type="checkbox" checked /> ${t('Switch','سوئیچ')}</label>
+                  <div class="ds-rating">
+                    <button class="star active">★</button>
+                    <button class="star active">★</button>
+                    <button class="star active">★</button>
+                    <button class="star">★</button>
+                    <button class="star">★</button>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-input">
+                      <label>${t('Select','انتخاب')}</label>
+                      <select><option>${t('Option 1','گزینه ۱')}</option><option>${t('Option 2','گزینه ۲')}</option><option>${t('Option 3','گزینه ۳')}</option></select>
+                    </div>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-input">
+                      <label>${t('OTP Code','کد OTP')}</label>
+                      <input type="text" placeholder="••••••" maxlength="6" style="letter-spacing:0.5em;font-weight:bold" />
+                    </div>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Layout ----
+                html += `
+              <section class="ds-section" id="section-layout">
+                <div class="ds-section-header" data-toggle="section-layout">
+                  <h3>${t('Layout','چیدمان')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--ds-space-md);width:100%">
+                    <div class="ds-card"><div class="title">${t('Card 1','کارت ۱')}</div><div class="sub">${t('Content','محتوا')}</div></div>
+                    <div class="ds-card"><div class="title">${t('Card 2','کارت ۲')}</div><div class="sub">${t('Content','محتوا')}</div></div>
+                    <div class="ds-card"><div class="title">${t('Card 3','کارت ۳')}</div><div class="sub">${t('Content','محتوا')}</div></div>
+                  </div>
+                  <div style="width:100%">
+                    <div class="ds-timeline">
+                      <div class="ds-timeline-item"><div class="time">10:30</div><div class="title">${t('Event One','رویداد اول')}</div></div>
+                      <div class="ds-timeline-item"><div class="time">11:45</div><div class="title">${t('Event Two','رویداد دوم')}</div></div>
+                      <div class="ds-timeline-item"><div class="time">13:20</div><div class="title">${t('Event Three','رویداد سوم')}</div></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Charts ----
+                html += `
+              <section class="ds-section" id="section-charts">
+                <div class="ds-section-header" data-toggle="section-charts">
+                  <h3>${t('Charts','نمودارها')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div class="ds-chart">
+                    <svg viewBox="0 0 100 60">
+                      <polyline points="0,50 20,30 40,45 60,20 80,35 100,10" fill="none" stroke="var(--ds-primary)" stroke-width="2" />
+                      <polyline points="0,50 20,30 40,45 60,20 80,35 100,10" fill="url(#grad)" opacity="0.2" />
+                      <defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--ds-primary)" stop-opacity="0.4"/><stop offset="100%" stop-color="var(--ds-primary)" stop-opacity="0"/></linearGradient></defs>
+                    </svg>
+                  </div>
+                  <div class="ds-chart">
+                    <svg viewBox="0 0 100 60">
+                      <rect x="5" y="30" width="12" height="30" fill="var(--ds-primary)" rx="2" />
+                      <rect x="22" y="15" width="12" height="45" fill="var(--ds-secondary)" rx="2" />
+                      <rect x="39" y="40" width="12" height="20" fill="var(--ds-success)" rx="2" />
+                      <rect x="56" y="10" width="12" height="50" fill="var(--ds-warning)" rx="2" />
+                      <rect x="73" y="25" width="12" height="35" fill="var(--ds-error)" rx="2" />
+                    </svg>
+                  </div>
+                  <div class="ds-chart">
+                    <svg viewBox="0 0 60 60">
+                      <circle cx="30" cy="30" r="24" fill="none" stroke="var(--ds-glass-border)" stroke-width="8" />
+                      <circle cx="30" cy="30" r="24" fill="none" stroke="var(--ds-primary)" stroke-width="8" stroke-dasharray="75 75" stroke-dashoffset="25" />
+                      <circle cx="30" cy="30" r="24" fill="none" stroke="var(--ds-secondary)" stroke-width="8" stroke-dasharray="45 75" stroke-dashoffset="0" />
+                    </svg>
+                  </div>
+                  <div class="ds-chart">
+                    <svg viewBox="0 0 60 60">
+                      <circle cx="30" cy="30" r="20" fill="var(--ds-primary)" opacity="0.3" />
+                      <circle cx="30" cy="30" r="14" fill="var(--ds-secondary)" opacity="0.3" />
+                      <circle cx="30" cy="30" r="8" fill="var(--ds-success)" opacity="0.3" />
+                    </svg>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                // ---- Miscellaneous ----
+                html += `
+              <section class="ds-section" id="section-misc">
+                <div class="ds-section-header" data-toggle="section-misc">
+                  <h3>${t('Miscellaneous','متفرقه')}</h3>
+                  <span class="toggle-icon">▾</span>
+                </div>
+                <div class="ds-section-body">
+                  <div class="ds-tooltip-trigger">
+                    <button class="ds-btn ds-btn-primary">${t('Hover me','بیشتر بدانید')}</button>
+                    <div class="ds-tooltip">${t('This is a tooltip!','این یک راهنما است!')}</div>
+                  </div>
+                  <button class="ds-btn ds-btn-outline" id="modalTrigger">${t('Open Modal','باز کردن مودال')}</button>
+                  <div class="ds-modal-overlay" id="modalOverlay">
+                    <div class="ds-modal">
+                      <div class="title">${t('Modal Title','عنوان مودال')}</div>
+                      <div class="body">${t('This is a modal dialog with glass effect.','این یک مودال با افکت شیشه‌ای است.')}</div>
+                      <div class="actions">
+                        <button class="ds-btn ds-btn-ghost" id="modalClose">${t('Cancel','لغو')}</button>
+                        <button class="ds-btn ds-btn-primary" id="modalConfirm">${t('Confirm','تأیید')}</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="ds-text-sm ds-text-muted">${t('Progress','پیشرفت')}:</div>
+                    <div class="ds-progress" style="width:200px"><div class="bar" style="width:60%"></div></div>
+                  </div>
+                </div>
+              </section>
+            `;
+
+                content.innerHTML = html;
+
+                // ---- Post-render setup ----
+                // Section toggles
+                document.querySelectorAll('.ds-section-header').forEach(header => {
+                    header.addEventListener('click', function() {
+                        const section = this.closest('.ds-section');
+                        section.classList.toggle('collapsed');
+                    });
+                });
+
+                // Dropdown toggle
+                const trigger = document.getElementById('dropdownTrigger');
+                if (trigger) {
+                    const dropdown = trigger.closest('.ds-dropdown');
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        dropdown.classList.toggle('open');
+                    });
+                    document.addEventListener('click', function() {
+                        dropdown.classList.remove('open');
+                    });
+                }
+
+                // Accordion
+                document.querySelectorAll('.ds-accordion-header').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const item = this.closest('.ds-accordion-item');
+                        const wasOpen = item.classList.contains('open');
+                        // Close siblings
+                        const parent = item.closest('.ds-accordion');
+                        parent.querySelectorAll('.ds-accordion-item').forEach(i => i.classList.remove('open'));
+                        if (!wasOpen) item.classList.add('open');
+                    });
+                });
+
+                // Tabs
+                document.querySelectorAll('.ds-tabs .tab').forEach(tab => {
+                    tab.addEventListener('click', function() {
+                        this.closest('.ds-tabs').querySelectorAll('.tab').forEach(t => t.classList.remove(
+                        'active'));
+                        this.classList.add('active');
+                    });
+                });
+
+                // Toast close
+                document.querySelectorAll('.ds-toast .close').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        this.closest('.ds-toast').style.display = 'none';
+                    });
+                });
+
+                // Modal
+                const modalOverlay = document.getElementById('modalOverlay');
+                const modalTrigger = document.getElementById('modalTrigger');
+                const modalClose = document.getElementById('modalClose');
+                const modalConfirm = document.getElementById('modalConfirm');
+                if (modalTrigger && modalOverlay) {
+                    modalTrigger.addEventListener('click', () => modalOverlay.classList.add('open'));
+                    modalClose.addEventListener('click', () => modalOverlay.classList.remove('open'));
+                    modalConfirm.addEventListener('click', () => modalOverlay.classList.remove('open'));
+                    modalOverlay.addEventListener('click', function(e) {
+                        if (e.target === this) this.classList.remove('open');
+                    });
+                }
+
+                // Rating
+                document.querySelectorAll('.ds-rating').forEach(rating => {
+                    const stars = rating.querySelectorAll('.star');
+                    stars.forEach((star, idx) => {
+                        star.addEventListener('click', function() {
+                            stars.forEach((s, i) => s.classList.toggle('active', i <= idx));
+                        });
+                        star.addEventListener('mouseenter', function() {
+                            stars.forEach((s, i) => s.classList.toggle('active', i <= idx));
+                        });
+                        star.addEventListener('mouseleave', function() {
+                            const activeIdx = [...stars].findIndex(s => s.classList.contains(
+                            'active'));
+                            stars.forEach((s, i) => s.classList.toggle('active', i <= activeIdx));
+                        });
+                    });
+                });
+
+                // Chip remove
+                document.querySelectorAll('.ds-chip .remove').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        this.closest('.ds-chip').remove();
+                    });
+                });
+
+                // Update sidebar active on scroll
+                updateActiveOnScroll();
+            }
+
+            // ============================================================
+            // ACTIVE SECTION ON SCROLL
+            // ============================================================
+            function updateActiveOnScroll() {
+                const sections = document.querySelectorAll('.ds-section');
+                const navItems = sidebarNav.querySelectorAll('li');
+                if (!sections.length) return;
+
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const id = entry.target.id.replace('section-', '');
+                            navItems.forEach(li => {
+                                li.classList.toggle('active', li.dataset.target === id);
+                            });
+                        }
+                    });
+                }, { threshold: 0.3, rootMargin: '0px 0px -40px 0px' });
+
+                sections.forEach(s => observer.observe(s));
+            }
+
+            // ============================================================
+            // THEME CONTROLS
+            // ============================================================
+            function buildThemeControls() {
+                const fields = [
+                    { key: '--ds-primary', label: 'Primary', type: 'color' },
+                    { key: '--ds-secondary', label: 'Secondary', type: 'color' },
+                    { key: '--ds-success', label: 'Success', type: 'color' },
+                    { key: '--ds-warning', label: 'Warning', type: 'color' },
+                    { key: '--ds-error', label: 'Error', type: 'color' },
+                    { key: '--ds-link', label: 'Link', type: 'color' },
+                    { key: '--ds-text', label: 'Text', type: 'color' },
+                    { key: '--ds-text-muted', label: 'Text Muted', type: 'color' },
+                    { key: '--ds-background', label: 'Background', type: 'color' },
+                    { key: '--ds-background-alt', label: 'Background Alt', type: 'color' },
+                    { key: '--ds-border-radius-md', label: 'Radius', type: 'text', placeholder: '10px' },
+                    { key: '--ds-shadow-sm', label: 'Shadow Sm', type: 'text', placeholder: '0 1px 3px rgba(0,0,0,0.08)' },
+                    { key: '--ds-shadow-md', label: 'Shadow Md', type: 'text', placeholder: '0 4px 16px rgba(0,0,0,0.10)' },
+                    { key: '--ds-space-md', label: 'Spacing', type: 'text', placeholder: '16px' },
+                    { key: '--ds-font-family', label: 'Font Family', type: 'text', placeholder: 'Inter, sans-serif' },
+                    { key: '--ds-font-size-md', label: 'Font Size', type: 'text', placeholder: '15px' },
+                    { key: '--ds-backdrop-blur', label: 'Backdrop Blur', type: 'text', placeholder: '0px' },
+                    { key: '--ds-glass-bg', label: 'Glass BG', type: 'text', placeholder: 'rgba(255,255,255,0.50)' },
+                    { key: '--ds-glass-border', label: 'Glass Border', type: 'text', placeholder: 'rgba(255,255,255,0.30)' },
+                ];
+
+                let html = '<div class="row">';
+                fields.forEach((f, i) => {
+                    const val = getToken(f.key);
+                    if (f.type === 'color') {
+                        html += `
+                  <div class="field">
+                    <label>${f.label}</label>
+                    <input type="color" data-key="${f.key}" value="${val}" />
+                  </div>
+                `;
+                    } else {
+                        html += `
+                  <div class="field">
+                    <label>${f.label}</label>
+                    <input type="text" data-key="${f.key}" value="${val}" placeholder="${f.placeholder||''}" />
+                  </div>
+                `;
+                    }
+                    if ((i + 1) % 3 === 0) html += '</div><div class="row">';
+                });
+                html += '</div>';
+                themeControls.innerHTML = html;
+
+                // Bind events
+                themeControls.querySelectorAll('input').forEach(inp => {
+                    inp.addEventListener('input', function() {
+                        const key = this.dataset.key;
+                        let val = this.value;
+                        if (this.type === 'color' && !val.startsWith('#')) {
+                            val = '#' + val;
+                        }
+                        setToken(key, val);
+                        // If it's a color, update the input value to match
+                        if (this.type === 'color') {
+                            // keep as is
+                        }
+                    });
+                });
+            }
+
+            function updateThemeControls() {
+                themeControls.querySelectorAll('input').forEach(inp => {
+                    const key = inp.dataset.key;
+                    const val = getToken(key);
+                    if (inp.type === 'color') {
+                        inp.value = val;
+                    } else {
+                        inp.value = val;
+                    }
+                });
+            }
+
+            // ============================================================
+            // CSS EDITOR
+            // ============================================================
+            function initCSSEditor() {
+                const textarea = document.getElementById('cssTextarea');
+                const undoBtn = document.getElementById('cssUndo');
+                const redoBtn = document.getElementById('cssRedo');
+                const formatBtn = document.getElementById('cssFormat');
+                const resetBtn = document.getElementById('cssReset');
+                const collapseBtn = document.getElementById('cssCollapseToggle');
+                const editor = document.getElementById('cssEditor');
+
+                // Load from localStorage
+                const saved = localStorage.getItem('ds_css_editor');
+                if (saved) {
+                    textarea.value = saved;
+                    cssCurrent = saved;
+                    pushHistory(saved);
+                }
+
+                // Apply CSS on input
+                textarea.addEventListener('input', function() {
+                    const val = this.value;
+                    cssCurrent = val;
+                    applyCustomCSS(val);
+                    pushHistory(val);
+                    localStorage.setItem('ds_css_editor', val);
+                    cssStatus.textContent = 'Applied ✓';
+                    clearTimeout(this._statusTimer);
+                    this._statusTimer = setTimeout(() => { cssStatus.textContent = 'Ready'; }, 1500);
+                });
+
+                // Undo
+                undoBtn.addEventListener('click', function() {
+                    if (cssHistoryIndex > 0) {
+                        cssHistoryIndex--;
+                        const val = cssHistory[cssHistoryIndex];
+                        textarea.value = val;
+                        cssCurrent = val;
+                        applyCustomCSS(val);
+                        localStorage.setItem('ds_css_editor', val);
+                        cssStatus.textContent = 'Undo ✓';
+                    }
+                });
+
+                // Redo
+                redoBtn.addEventListener('click', function() {
+                    if (cssHistoryIndex < cssHistory.length - 1) {
+                        cssHistoryIndex++;
+                        const val = cssHistory[cssHistoryIndex];
+                        textarea.value = val;
+                        cssCurrent = val;
+                        applyCustomCSS(val);
+                        localStorage.setItem('ds_css_editor', val);
+                        cssStatus.textContent = 'Redo ✓';
+                    }
+                });
+
+                // Format
+                formatBtn.addEventListener('click', function() {
+                    try {
+                        const val = textarea.value;
+                        // Simple formatting: add spaces, newlines
+                        let formatted = val
+                            .replace(/\s*\{\s*/g, ' {\n  ')
+                            .replace(/\s*\}\s*/g, '\n}\n')
+                            .replace(/;\s*/g, ';\n  ')
+                            .replace(/\n\s*\n/g, '\n')
+                            .trim();
+                        textarea.value = formatted;
+                        cssCurrent = formatted;
+                        applyCustomCSS(formatted);
+                        localStorage.setItem('ds_css_editor', formatted);
+                        pushHistory(formatted);
+                        cssStatus.textContent = 'Formatted ✓';
+                    } catch (e) {
+                        cssStatus.textContent = 'Format error';
+                    }
+                });
+
+                // Reset
+                resetBtn.addEventListener('click', function() {
+                    if (confirm('Reset CSS editor?')) {
+                        textarea.value = '';
+                        cssCurrent = '';
+                        applyCustomCSS('');
+                        localStorage.setItem('ds_css_editor', '');
+                        pushHistory('');
+                        cssStatus.textContent = 'Reset ✓';
+                    }
+                });
+
+                // Collapse
+                collapseBtn.addEventListener('click', function() {
+                    isEditorOpen = !isEditorOpen;
+                    editor.classList.toggle('collapsed', !isEditorOpen);
+                    collapseBtn.textContent = isEditorOpen ? '⌃' : '⌄';
+                });
+
+                // Keyboard shortcut: Ctrl+Enter to apply
+                textarea.addEventListener('keydown', function(e) {
+                    if (e.ctrlKey && e.key === 'Enter') {
+                        const val = this.value;
+                        cssCurrent = val;
+                        applyCustomCSS(val);
+                        localStorage.setItem('ds_css_editor', val);
+                        pushHistory(val);
+                        cssStatus.textContent = 'Applied ✓';
+                        e.preventDefault();
+                    }
+                });
+            }
+
+            function pushHistory(val) {
+                // Truncate history if we're not at the end
+                if (cssHistoryIndex < cssHistory.length - 1) {
+                    cssHistory = cssHistory.slice(0, cssHistoryIndex + 1);
+                }
+                // Don't push if same as last
+                if (cssHistory.length > 0 && cssHistory[cssHistory.length - 1] === val) return;
+                cssHistory.push(val);
+                cssHistoryIndex = cssHistory.length - 1;
+                // Limit history
+                if (cssHistory.length > 50) {
+                    cssHistory.shift();
+                    cssHistoryIndex--;
+                }
+            }
+
+            function applyCustomCSS(css) {
+                let styleEl = document.getElementById('ds-custom-style');
+                if (!styleEl) {
+                    styleEl = document.createElement('style');
+                    styleEl.id = 'ds-custom-style';
+                    document.head.appendChild(styleEl);
+                }
+                styleEl.textContent = css;
+            }
+
+            // ============================================================
+            // THEME EXPORT / IMPORT / RESET
+            // ============================================================
+            function exportTheme() {
+                const data = {
+                    tokens: currentTokens,
+                    dark: isDark,
+                    rtl: isRTL,
+                    neumorph: isNeumorph,
+                    version: '1.0.0',
+                    exported: new Date().toISOString()
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `theme-${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            function importTheme() {
+                document.getElementById('themeFileInput').click();
+            }
+
+            function resetTheme() {
+                if (!confirm('Reset all theme tokens to defaults?')) return;
+                currentTokens = { ...DEFAULT_TOKENS };
+                applyTokens(currentTokens);
+                updateThemeControls();
+                // Reset dark/neumorph
+                isDark = false;
+                isNeumorph = false;
+                document.body.classList.remove('ds-theme-dark', 'ds-neumorphism');
+                document.getElementById('darkToggle').textContent = '🌙 Dark';
+                document.getElementById('neumorphToggle').textContent = '✨ Neo';
+                localStorage.removeItem('ds_theme');
+                localStorage.removeItem('ds_dark');
+                localStorage.removeItem('ds_neumorph');
+                cssStatus.textContent = 'Theme reset ✓';
+            }
+
+            // ============================================================
+            // LANGUAGE & RTL
+            // ============================================================
+            function setLanguage(lang) {
+                document.getElementById('langSelect').value = lang;
+                renderComponents();
+                renderSidebar();
+                // Rebuild theme controls to update labels (but we keep them in English for simplicity)
+                buildThemeControls();
+            }
+
+            function toggleRTL() {
+                isRTL = !isRTL;
+                document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+                document.getElementById('rtlToggle').textContent = isRTL ? '↔ LTR' : '↔ RTL';
+                localStorage.setItem('ds_rtl', isRTL ? 'true' : 'false');
+                // Re-render to fix layout
+                renderComponents();
+                renderSidebar();
+            }
+
+            // ============================================================
+            // DARK MODE
+            // ============================================================
+            function toggleDark() {
+                isDark = !isDark;
+                document.body.classList.toggle('ds-theme-dark', isDark);
+                document.getElementById('darkToggle').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+                localStorage.setItem('ds_dark', isDark ? 'true' : 'false');
+            }
+
+            // ============================================================
+            // NEUMORPHISM
+            // ============================================================
+            function toggleNeumorph() {
+                isNeumorph = !isNeumorph;
+                document.body.classList.toggle('ds-neumorphism', isNeumorph);
+                document.getElementById('neumorphToggle').textContent = isNeumorph ? '✨ Flat' : '✨ Neo';
+                localStorage.setItem('ds_neumorph', isNeumorph ? 'true' : 'false');
+            }
+
+            // ============================================================
+            // SEARCH
+            // ============================================================
+            function setupSearch() {
+                searchInput.addEventListener('input', function() {
+                    const q = this.value.toLowerCase().trim();
+                    const sections = document.querySelectorAll('.ds-section');
+                    sections.forEach(section => {
+                        const text = section.textContent.toLowerCase();
+                        const show = !q || text.includes(q);
+                        section.style.display = show ? '' : 'none';
+                    });
+                    // Also filter sidebar
+                    sidebarNav.querySelectorAll('li').forEach(li => {
+                        const text = li.textContent.toLowerCase();
+                        const show = !q || text.includes(q);
+                        li.style.display = show ? '' : 'none';
+                    });
+                });
+            }
+
+            // ============================================================
+            // SIDEBAR TOGGLE (mobile)
+            // ============================================================
+            function setupSidebar() {
+                hamburger.addEventListener('click', function() {
+                    isSidebarOpen = !isSidebarOpen;
+                    sidebar.classList.toggle('open', isSidebarOpen);
+                });
+                // Close on outside click
+                document.addEventListener('click', function(e) {
+                    if (window.innerWidth <= 768 && isSidebarOpen) {
+                        if (!sidebar.contains(e.target) && !hamburger.contains(e.target)) {
+                            sidebar.classList.remove('open');
+                            isSidebarOpen = false;
+                        }
+                    }
+                });
+            }
+
+            // ============================================================
+            // THEME PANEL TOGGLE
+            // ============================================================
+            function setupThemePanel() {
+                document.getElementById('themeToggle').addEventListener('click', function() {
+                    isThemePanelOpen = !isThemePanelOpen;
+                    themePanel.classList.toggle('open', isThemePanelOpen);
+                });
+                document.getElementById('themePanelClose').addEventListener('click', function() {
+                    isThemePanelOpen = false;
+                    themePanel.classList.remove('open');
+                });
+                document.getElementById('exportTheme').addEventListener('click', exportTheme);
+                document.getElementById('importTheme').addEventListener('click', importTheme);
+                document.getElementById('resetTheme').addEventListener('click', resetTheme);
+                document.getElementById('themeFileInput').addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        try {
+                            const data = JSON.parse(ev.target.result);
+                            if (data.tokens) {
+                                currentTokens = { ...DEFAULT_TOKENS, ...data.tokens };
+                                applyTokens(currentTokens);
+                                updateThemeControls();
+                                if (data.dark !== undefined) {
+                                    isDark = data.dark;
+                                    document.body.classList.toggle('ds-theme-dark', isDark);
+                                    document.getElementById('darkToggle').textContent = isDark ? '☀️ Light' :
+                                        '🌙 Dark';
+                                }
+                                if (data.rtl !== undefined) {
+                                    isRTL = data.rtl;
+                                    document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+                                    document.getElementById('rtlToggle').textContent = isRTL ? '↔ LTR' :
+                                        '↔ RTL';
+                                    renderComponents();
+                                    renderSidebar();
+                                }
+                                if (data.neumorph !== undefined) {
+                                    isNeumorph = data.neumorph;
+                                    document.body.classList.toggle('ds-neumorphism', isNeumorph);
+                                    document.getElementById('neumorphToggle').textContent = isNeumorph ?
+                                        '✨ Flat' : '✨ Neo';
+                                }
+                                cssStatus.textContent = 'Theme imported ✓';
+                            }
+                        } catch (err) {
+                            cssStatus.textContent = 'Import error: ' + err.message;
+                        }
+                    };
+                    reader.readAsText(file);
+                    this.value = '';
+                });
+            }
+
+            // ============================================================
+            // FLOATING BUTTON
+            // ============================================================
+            function setupFloating() {
+                const btn = document.getElementById('floatingBtn');
+                let cycle = 0;
+                btn.addEventListener('click', function() {
+                    cycle = (cycle + 1) % 3;
+                    if (cycle === 0) {
+                        isThemePanelOpen = !isThemePanelOpen;
+                        themePanel.classList.toggle('open', isThemePanelOpen);
+                    } else if (cycle === 1) {
+                        isEditorOpen = !isEditorOpen;
+                        document.getElementById('cssEditor').classList.toggle('collapsed', !isEditorOpen);
+                    } else {
+                        // Scroll to top
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                    // Update button text
+                    const icons = ['🎨', '&lt;/&gt;', '⬆'];
+                    btn.innerHTML = icons[cycle];
+                    setTimeout(() => { btn.innerHTML = '+'; }, 1200);
+                });
+            }
+
+            // ============================================================
+            // INIT
+            // ============================================================
+            function init() {
+                // Load saved state
+                const savedRTL = localStorage.getItem('ds_rtl');
+                if (savedRTL === 'true') {
+                    isRTL = true;
+                    document.documentElement.dir = 'rtl';
+                    document.getElementById('rtlToggle').textContent = '↔ LTR';
+                }
+                const savedDark = localStorage.getItem('ds_dark');
+                if (savedDark === 'true') {
+                    isDark = true;
+                    document.body.classList.add('ds-theme-dark');
+                    document.getElementById('darkToggle').textContent = '☀️ Light';
+                }
+                const savedNeumorph = localStorage.getItem('ds_neumorph');
+                if (savedNeumorph === 'true') {
+                    isNeumorph = true;
+                    document.body.classList.add('ds-neumorphism');
+                    document.getElementById('neumorphToggle').textContent = '✨ Flat';
+                }
+
+                // Apply tokens
+                applyTokens(currentTokens);
+
+                // Build UI
+                renderSidebar();
+                renderComponents();
+                buildThemeControls();
+                initCSSEditor();
+                setupSearch();
+                setupSidebar();
+                setupThemePanel();
+                setupFloating();
+
+                // Language
+                document.getElementById('langSelect').addEventListener('change', function() {
+                    setLanguage(this.value);
+                    localStorage.setItem('ds_lang', this.value);
+                });
+                const savedLang = localStorage.getItem('ds_lang');
+                if (savedLang) setLanguage(savedLang);
+
+                // RTL toggle
+                document.getElementById('rtlToggle').addEventListener('click', toggleRTL);
+
+                // Dark toggle
+                document.getElementById('darkToggle').addEventListener('click', toggleDark);
+
+                // Neumorph toggle
+                document.getElementById('neumorphToggle').addEventListener('click', toggleNeumorph);
+
+                // Editor toggle (from topbar)
+                document.getElementById('editorToggle').addEventListener('click', function() {
+                    isEditorOpen = !isEditorOpen;
+                    document.getElementById('cssEditor').classList.toggle('collapsed', !isEditorOpen);
+                });
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', function(e) {
+                    if (e.ctrlKey && e.key === 'd') {
+                        e.preventDefault();
+                        isThemePanelOpen = !isThemePanelOpen;
+                        themePanel.classList.toggle('open', isThemePanelOpen);
+                    }
+                    if (e.ctrlKey && e.key === 'e') {
+                        e.preventDefault();
+                        isEditorOpen = !isEditorOpen;
+                        document.getElementById('cssEditor').classList.toggle('collapsed', !isEditorOpen);
+                    }
+                });
+
+                console.log('🎨 UI Kit Pro initialized.');
+                console.log('📦 Design Tokens:', currentTokens);
+                console.log('⌨️  Shortcuts: Ctrl+D (theme), Ctrl+E (editor)');
+            }
+
+            // Run on DOM ready
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+
+</body>
+</html>

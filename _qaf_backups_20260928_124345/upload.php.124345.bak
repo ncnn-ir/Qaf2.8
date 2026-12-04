@@ -1,0 +1,80 @@
+<?php
+header('Content-Type: application/json');
+
+// پوشه اصلی آپلودها
+$baseUploadDir = 'uploads/';
+if (!is_dir($baseUploadDir)) {
+    mkdir($baseUploadDir, 0755, true);
+}
+
+// دریافت شناسه پروژه (اختیاری، برای دسته‌بندی)
+$projectId = isset($_POST['projectId']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $_POST['projectId']) : '';
+
+// پوشه پروژه (اگر شناسه داده شده باشد)
+if ($projectId !== '') {
+    $uploadDir = $baseUploadDir . $projectId . '/';
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0755, true);
+    }
+} else {
+    $uploadDir = $baseUploadDir;
+}
+
+$uploadedUrls = [];
+$errors = [];
+
+if (isset($_FILES['files'])) {
+    foreach ($_FILES['files']['name'] as $i => $name) {
+        $tmpName = $_FILES['files']['tmp_name'][$i];
+        $error = $_FILES['files']['error'][$i];
+
+        if ($error === UPLOAD_ERR_OK) {
+            // حذف کاراکترهای غیرمجاز از نام فایل (اما حفظ نام اصلی)
+            $safeName = preg_replace('/[^a-zA-Z0-9_\-\p{L}\p{N}\.\s]/u', '_', $name);
+            // اگر نام خالی شد، یک نام پیش‌فرض
+            if (empty(trim($safeName))) {
+                $safeName = 'file_' . time() . '_' . $i;
+            }
+
+            $destination = $uploadDir . $safeName;
+
+            // اگر فایلی با همین نام وجود داشت، یک شماره به انتهای نام اضافه کن
+            if (file_exists($destination)) {
+                $pathInfo = pathinfo($safeName);
+                $counter = 1;
+                do {
+                    $newName = $pathInfo['filename'] . '_' . $counter . '.' . ($pathInfo['extension'] ?? '');
+                    $destination = $uploadDir . $newName;
+                    $counter++;
+                } while (file_exists($destination));
+                $safeName = $newName;
+            }
+
+            if (move_uploaded_file($tmpName, $destination)) {
+                // ساخت URL کامل
+                $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = $_SERVER['HTTP_HOST'];
+                $folder = dirname($_SERVER['SCRIPT_NAME']);
+                // حذف اسلش اضافی
+                if ($folder !== '/') {
+                    $folder = rtrim($folder, '/') . '/';
+                }
+                $uploadedUrls[] = [
+                    'originalName' => $name,
+                    'savedName' => $safeName,
+                    'url' => "$protocol://$host$folder$destination"
+                ];
+            } else {
+                $errors[] = "خطا در ذخیره‌سازی $name";
+            }
+        } else {
+            $errors[] = "خطا در آپلود $name";
+        }
+    }
+}
+
+if (!empty($errors)) {
+    echo json_encode(['success' => false, 'error' => implode(', ', $errors)]);
+} else {
+    echo json_encode(['success' => true, 'files' => $uploadedUrls]);
+}

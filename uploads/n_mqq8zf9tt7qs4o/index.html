@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت جامع دام</title>
+
+    <!-- ===== کتابخانه‌های محلی (آفلاین) ===== -->
+    <link rel="stylesheet" href="jquery.dataTables.min.css">
+    <link rel="stylesheet" href="all.min.css">
+    <script src="jquery-3.6.0.min.js"></script>
+    <script src="jquery.dataTables.min.js"></script>
+    <script src="xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-table-header: #e8ecf1;
+            --bg-table-stripe: #f8f9fc;
+            --bg-table-hover: #e3eaf5;
+            --text-primary: #1a2332;
+            --text-muted: #5a6a7e;
+            --border-color: #d0d7e2;
+            --shadow: 0 4px 16px rgba(0,0,0,0.06);
+            --radius: 14px;
+            --accent: #2563eb;
+            --accent-light: #e8edfb;
+            --badge-green: #22c55e;
+            --badge-yellow: #eab308;
+            --badge-red: #ef4444;
+            --input-bg: #ffffff;
+            --modal-bg: rgba(0,0,0,0.5);
+            --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0e1726;
+            --bg-card: #1a2538;
+            --bg-table-header: #253247;
+            --bg-table-stripe: #1a2538;
+            --bg-table-hover: #2a3a55;
+            --text-primary: #e8edf5;
+            --text-muted: #9aabbf;
+            --border-color: #2d3f56;
+            --shadow: 0 4px 16px rgba(0,0,0,0.3);
+            --input-bg: #0e1726;
+            --modal-bg: rgba(0,0,0,0.7);
+            --accent: #4a8af4;
+            --accent-light: #1e2d48;
+            --bg-card: #1a2538;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; font-family: var(--font-family); }
+        body { background:var(--bg-body); color:var(--text-primary); padding:12px; transition: background 0.3s, color 0.3s; min-height:100vh; }
+        .container { max-width:1600px; margin:0 auto; }
+
+        /* Header */
+        .header {
+            display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+            gap:12px; margin-bottom:16px; padding:12px 20px;
+            background:var(--bg-card); border-radius:var(--radius); box-shadow:var(--shadow);
+        }
+        .header h1 { font-size:1.3rem; font-weight:700; display:flex; align-items:center; gap:8px; }
+        .header h1 span { color:var(--accent); }
+        .header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+
+        .btn {
+            padding:6px 16px; border:none; border-radius:10px; font-size:0.85rem;
+            font-weight:600; cursor:pointer; transition:all 0.2s;
+            display:inline-flex; align-items:center; gap:6px;
+            background:var(--bg-table-header); color:var(--text-primary);
+            white-space:nowrap;
+        }
+        .btn-primary { background:var(--accent); color:#fff; }
+        .btn-primary:hover { background:#1d4ed8; transform:translateY(-1px); }
+        .btn-success { background:#22c55e; color:#fff; }
+        .btn-success:hover { background:#16a34a; }
+        .btn-danger { background:#ef4444; color:#fff; }
+        .btn-danger:hover { background:#dc2626; }
+        .btn-outline { background:transparent; border:2px solid var(--border-color); }
+        .btn-outline:hover { background:var(--border-color); }
+        .btn-test { background:#8b5cf6; color:#fff; }
+        .btn-test:hover { background:#7c3aed; }
+
+        .theme-toggle {
+            background:var(--bg-table-header); border:none; border-radius:30px;
+            padding:6px 14px; font-size:0.9rem; cursor:pointer;
+            color:var(--text-primary); display:flex; align-items:center; gap:6px;
+            transition:background 0.2s;
+        }
+        .theme-toggle:hover { background:var(--border-color); }
+
+        /* Stats - فیلترهای بالونی */
+        .stats {
+            display:flex; flex-wrap:wrap; gap:8px 16px; padding:10px 16px;
+            background:var(--bg-card); border-radius:var(--radius); box-shadow:var(--shadow);
+            margin-bottom:16px; font-size:0.9rem;
+        }
+        .stats .stat-item {
+            display:flex; align-items:center; gap:6px;
+            padding:4px 12px; border-radius:20px;
+            background:var(--bg-table-stripe); cursor:pointer;
+            transition:all 0.2s; border:2px solid transparent;
+        }
+        .stats .stat-item:hover { background:var(--bg-table-hover); }
+        .stats .stat-item.active { border-color:var(--accent); background:var(--accent-light); }
+        .stats .stat-item .badge { display:inline-block; width:12px; height:12px; border-radius:4px; }
+        .stats .stat-item .badge.green { background:var(--badge-green); }
+        .stats .stat-item .badge.yellow { background:var(--badge-yellow); }
+        .stats .stat-item .badge.red { background:var(--badge-red); }
+        .stats .stat-item .badge.gray { background:var(--text-muted); }
+        .stats .num { font-weight:700; color:var(--accent); }
+
+        /* Table */
+        .table-wrapper {
+            background:var(--bg-card); border-radius:var(--radius); box-shadow:var(--shadow);
+            padding:8px 8px 0 8px;
+            overflow-x:auto;
+            position:relative;
+        }
+        .table-wrapper thead th {
+            position:sticky !important;
+            top:0 !important;
+            z-index:10;
+            background:var(--bg-table-header);
+        }
+
+        table.dataTable {
+            border-collapse:collapse; width:100%; font-size:0.78rem;
+            white-space:nowrap;
+        }
+        table.dataTable thead th {
+            background:var(--bg-table-header); color:var(--text-primary);
+            padding:10px 6px; border-bottom:2px solid var(--border-color);
+            font-weight:700; text-align:right;
+            white-space:nowrap;
+            position:sticky;
+            top:0;
+            z-index:5;
+        }
+        table.dataTable tbody td {
+            padding:8px 6px; border-bottom:1px solid var(--border-color);
+            vertical-align:middle;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            max-width:150px;
+        }
+        table.dataTable tbody tr:nth-child(even) { background:var(--bg-table-stripe); }
+        table.dataTable tbody tr:hover { background:var(--bg-table-hover); cursor:pointer; }
+
+        .img-cell { display:inline-flex; gap:4px; align-items:center; white-space:nowrap; cursor:pointer; }
+        .img-dot {
+            width:20px; height:20px; border-radius:6px; border:1px solid var(--border-color);
+            display:inline-flex; align-items:center; justify-content:center; font-size:0.5rem;
+            font-weight:700; color:#fff; transition:0.2s;
+            cursor:pointer;
+        }
+        .img-dot.exists { background:var(--badge-green); border-color:var(--badge-green); }
+        .img-dot.missing { background:var(--badge-red); border-color:var(--badge-red); }
+        .img-dot:hover { transform:scale(1.15); }
+
+        .cell-status {
+            display:inline-block; padding:1px 10px; border-radius:20px; font-size:0.6rem;
+            font-weight:700; color:#fff; text-align:center; min-width:32px;
+            margin-right:4px;
+        }
+        .cell-status.full { background:var(--badge-green); }
+        .cell-status.partial { background:var(--badge-yellow); color:#1e293b; }
+        .cell-status.none { background:var(--badge-red); }
+
+        /* Modal */
+        .modal-overlay {
+            display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:var(--modal-bg); z-index:999; justify-content:center; align-items:center;
+            padding:16px; backdrop-filter:blur(4px);
+        }
+        .modal-overlay.active { display:flex; }
+
+        .modal {
+            background:var(--bg-card); border-radius:var(--radius); max-width:820px; width:100%;
+            max-height:92vh; overflow-y:auto; padding:24px 28px;
+            box-shadow:0 20px 60px rgba(0,0,0,0.3); position:relative;
+            animation:fadeIn 0.25s ease;
+        }
+        @keyframes fadeIn { from { opacity:0; transform:scale(0.96) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+        .modal .close-modal {
+            position:absolute; top:12px; left:16px; font-size:1.5rem;
+            cursor:pointer; color:var(--text-muted); background:none; border:none;
+            transition:color 0.2s; z-index:10;
+        }
+        .modal .close-modal:hover { color:var(--text-primary); }
+
+        .modal-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+        .modal-header h2 { font-size:1.2rem; display:flex; align-items:center; gap:8px; }
+
+        /* Info Card */
+        .info-card {
+            display:grid;
+            grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+            gap:6px 16px;
+            padding:14px 18px;
+            background:var(--bg-table-stripe);
+            border-radius:var(--radius);
+            margin-bottom:16px;
+            border:1px solid var(--border-color);
+        }
+        .info-card .info-item {
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+        }
+        .info-card .info-item .label {
+            font-size:0.65rem;
+            font-weight:600;
+            color:var(--text-muted);
+            text-transform:uppercase;
+            letter-spacing:0.3px;
+        }
+        .info-card .info-item .value {
+            font-size:0.9rem;
+            font-weight:600;
+            color:var(--text-primary);
+        }
+
+        /* Form */
+        .form-grid {
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:12px 18px;
+        }
+        .form-group {
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+            position:relative;
+        }
+        .form-group label {
+            font-size:0.7rem;
+            font-weight:600;
+            color:var(--text-muted);
+            background:var(--bg-card);
+            padding:0 6px;
+            position:absolute;
+            top:-8px;
+            right:10px;
+            z-index:2;
+            border-radius:4px;
+            transition:all 0.2s;
+        }
+        .form-group input, .form-group select {
+            padding:10px 12px 8px 12px;
+            border:2px solid var(--border-color);
+            border-radius:10px;
+            background:var(--input-bg);
+            color:var(--text-primary);
+            font-size:0.9rem;
+            transition:border 0.2s, box-shadow 0.2s;
+            width:100%;
+            outline:none;
+            margin-top:6px;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color:var(--accent);
+            box-shadow:0 0 0 3px rgba(37,99,235,0.15);
+        }
+        .form-group input:focus + label,
+        .form-group select:focus + label {
+            color:var(--accent);
+        }
+
+        /* Image upload section */
+        .image-section {
+            grid-column:1/-1;
+            display:flex;
+            flex-wrap:wrap;
+            gap:16px;
+            padding:16px;
+            background:var(--bg-table-stripe);
+            border-radius:var(--radius);
+            border:1px dashed var(--border-color);
+            margin-bottom:8px;
+        }
+        .image-section .img-item {
+            flex:1 1 120px;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:6px;
+        }
+        .image-section .img-item label {
+            font-weight:600;
+            font-size:0.75rem;
+            color:var(--text-muted);
+        }
+        .image-section .img-item input[type="file"] {
+            width:100%;
+            padding:4px;
+            font-size:0.7rem;
+            border:1px solid var(--border-color);
+            border-radius:8px;
+            background:var(--input-bg);
+        }
+        .image-section .img-preview {
+            width:80px;
+            height:80px;
+            border-radius:10px;
+            object-fit:cover;
+            border:2px solid var(--border-color);
+            background:var(--bg-body);
+            cursor:pointer;
+            transition:0.2s;
+        }
+        .image-section .img-preview:hover { transform:scale(1.05); border-color:var(--accent); }
+        .image-section .img-preview-placeholder {
+            width:80px;
+            height:80px;
+            border-radius:10px;
+            border:2px dashed var(--border-color);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:var(--text-muted);
+            font-size:0.65rem;
+            background:var(--bg-body);
+            text-align:center;
+        }
+        .image-section .img-actions {
+            display:flex;
+            gap:6px;
+            margin-top:4px;
+        }
+        .image-section .img-actions .btn-sm {
+            padding:2px 10px;
+            font-size:0.65rem;
+            border-radius:6px;
+            border:none;
+            cursor:pointer;
+            font-weight:600;
+            transition:0.2s;
+        }
+        .btn-sm-danger { background:#ef4444; color:#fff; }
+        .btn-sm-danger:hover { background:#dc2626; }
+        .btn-sm-success { background:#22c55e; color:#fff; }
+        .btn-sm-success:hover { background:#16a34a; }
+
+        .form-actions {
+            grid-column:1/-1;
+            display:flex;
+            gap:10px;
+            justify-content:flex-end;
+            margin-top:10px;
+            padding-top:14px;
+            border-top:1px solid var(--border-color);
+        }
+
+        /* Gallery Modal */
+        .gallery-overlay {
+            display:none;
+            position:fixed;
+            top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.85);
+            z-index:1000;
+            justify-content:center;
+            align-items:center;
+            padding:20px;
+            backdrop-filter:blur(6px);
+        }
+        .gallery-overlay.active { display:flex; }
+        .gallery-content {
+            background:var(--bg-card);
+            border-radius:var(--radius);
+            max-width:700px;
+            width:100%;
+            max-height:90vh;
+            padding:24px;
+            position:relative;
+            overflow-y:auto;
+        }
+        .gallery-content .close-gallery {
+            position:absolute;
+            top:12px; left:16px;
+            font-size:1.8rem;
+            cursor:pointer;
+            color:var(--text-muted);
+            background:none;
+            border:none;
+            z-index:10;
+            transition:0.2s;
+        }
+        .gallery-content .close-gallery:hover { color:var(--text-primary); }
+        .gallery-content .gallery-image {
+            width:100%;
+            max-height:60vh;
+            object-fit:contain;
+            border-radius:10px;
+            margin-bottom:12px;
+        }
+        .gallery-content .gallery-info {
+            display:flex;
+            flex-wrap:wrap;
+            gap:12px 20px;
+            padding:12px 16px;
+            background:var(--bg-table-stripe);
+            border-radius:10px;
+        }
+        .gallery-content .gallery-info .gi-item {
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+        }
+        .gallery-content .gallery-info .gi-item .label {
+            font-size:0.6rem;
+            color:var(--text-muted);
+            font-weight:600;
+            text-transform:uppercase;
+        }
+        .gallery-content .gallery-info .gi-item .value {
+            font-size:0.9rem;
+            font-weight:600;
+        }
+        .gallery-content .gallery-thumbs {
+            display:flex;
+            gap:8px;
+            margin-top:12px;
+            flex-wrap:wrap;
+            justify-content:center;
+        }
+        .gallery-content .gallery-thumbs img {
+            width:60px;
+            height:60px;
+            object-fit:cover;
+            border-radius:8px;
+            border:2px solid var(--border-color);
+            cursor:pointer;
+            transition:0.2s;
+        }
+        .gallery-content .gallery-thumbs img:hover { border-color:var(--accent); transform:scale(1.05); }
+
+        #testResults {
+            margin-top:12px; padding:10px 16px; background:var(--bg-card);
+            border-radius:var(--radius); box-shadow:var(--shadow); font-size:0.9rem;
+            display:none;
+        }
+        #testResults .ok { color:var(--badge-green); }
+        #testResults .fail { color:var(--badge-red); }
+
+        /* Responsive */
+        @media (max-width:768px) {
+            .header { flex-direction:column; align-items:stretch; }
+            .header-actions { justify-content:space-between; flex-wrap:wrap; }
+            .modal { padding:16px; }
+            .form-grid { grid-template-columns:1fr; }
+            .info-card { grid-template-columns:1fr 1fr; }
+            .image-section { flex-direction:column; align-items:center; }
+            table.dataTable { font-size:0.7rem; }
+            .stats .stat-item { padding:2px 10px; font-size:0.75rem; }
+        }
+        @media (max-width:480px) {
+            body { padding:6px; }
+            .header h1 { font-size:1rem; }
+            .btn { font-size:0.7rem; padding:4px 10px; }
+            .info-card { grid-template-columns:1fr; }
+            .modal { padding:12px; }
+        }
+
+        .table-wrapper::-webkit-scrollbar { height:8px; }
+        .table-wrapper::-webkit-scrollbar-track { background:var(--bg-table-stripe); border-radius:8px; }
+        .table-wrapper::-webkit-scrollbar-thumb { background:var(--border-color); border-radius:8px; }
+        .table-wrapper::-webkit-scrollbar-thumb:hover { background:var(--text-muted); }
+
+        .dataTables_wrapper .dataTables_filter { float:left; margin-bottom:8px; }
+        .dataTables_wrapper .dataTables_length { float:right; margin-bottom:8px; }
+        .dataTables_wrapper .dataTables_info { float:right; margin-top:8px; }
+        .dataTables_wrapper .dataTables_paginate { float:left; margin-top:8px; }
+        @media (max-width:768px) {
+            .dataTables_wrapper .dataTables_filter,
+            .dataTables_wrapper .dataTables_length { float:none; text-align:center; margin:4px 0; }
+            .dataTables_wrapper .dataTables_info,
+            .dataTables_wrapper .dataTables_paginate { float:none; text-align:center; margin:4px 0; }
+        }
+
+        /* Drag & Drop for columns */
+        .dataTables_scrollHeadInner table thead tr th,
+        .dataTables_scrollBody table thead tr th {
+            cursor:grab;
+        }
+        .dataTables_scrollHeadInner table thead tr th:active {
+            cursor:grabbing;
+        }
+        /* Highlight drop target */
+        .dt-column-highlight {
+            background:var(--accent-light) !important;
+            border-color:var(--accent) !important;
+        }
+
+        /* Log */
+        .log-area {
+            margin-top:12px;
+            padding:8px 12px;
+            background:var(--bg-card);
+            border-radius:var(--radius);
+            border:1px solid var(--border-color);
+            font-size:0.75rem;
+            max-height:120px;
+            overflow-y:auto;
+            display:none;
+            color:var(--text-muted);
+        }
+        .log-area .log-entry {
+            padding:2px 0;
+            border-bottom:1px solid var(--border-color);
+        }
+        .log-area .log-entry .time { color:var(--accent); font-weight:600; margin-left:8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header class="header">
+        <h1><span>🐄</span> مدیریت جامع دام</h1>
+        <div class="header-actions">
+            <button class="btn btn-outline" id="downloadSampleBtn">📥 نمونه</button>
+            <button class="btn btn-primary" id="uploadBtn">📤 آپلود اکسل</button>
+            <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+            <button class="btn btn-test" id="testBtn">🧪 تست</button>
+            <button class="theme-toggle" id="themeToggle">🌙 <span>تم</span></button>
+        </div>
+    </header>
+
+    <!-- Stats / Filters -->
+    <div class="stats" id="statsBar">
+        <div class="stat-item active" data-filter="all">
+            <span class="badge gray"></span> همه <span class="num" id="totalCount">0</span>
+        </div>
+        <div class="stat-item" data-filter="full">
+            <span class="badge green"></span> کامل <span class="num" id="fullCount">0</span>
+        </div>
+        <div class="stat-item" data-filter="partial">
+            <span class="badge yellow"></span> ناقص <span class="num" id="partialCount">0</span>
+        </div>
+        <div class="stat-item" data-filter="none">
+            <span class="badge red"></span> بدون <span class="num" id="noneCount">0</span>
+        </div>
+    </div>
+
+    <div id="testResults"></div>
+    <div class="log-area" id="logArea"></div>
+
+    <div class="table-wrapper">
+        <table id="mainTable" class="display" style="width:100%">
+            <thead>
+                <tr><th>#</th><th>تصاویر</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <button class="close-modal" id="closeModalBtn">✕</button>
+
+            <div class="modal-header">
+                <h2>✏️ شناسنامه دام <span id="modalBodyId" style="color:var(--accent);"></span></h2>
+            </div>
+
+            <!-- Info Card -->
+            <div class="info-card" id="infoCard">
+                <div class="info-item"><span class="label">کد دام</span><span class="value" id="infoCode">-</span></div>
+                <div class="info-item"><span class="label">تاریخ تولد</span><span class="value" id="infoBirth">-</span></div>
+                <div class="info-item"><span class="label">سن</span><span class="value" id="infoAge">-</span></div>
+                <div class="info-item"><span class="label">تاریخ زایش</span><span class="value" id="infoBirthDate">-</span></div>
+                <div class="info-item"><span class="label">پدر</span><span class="value" id="infoFather">-</span></div>
+                <div class="info-item"><span class="label">مادر</span><span class="value" id="infoMother">-</span></div>
+                <div class="info-item"><span class="label">سن زایش قبل</span><span class="value" id="infoPrevBirthAge">-</span></div>
+                <div class="info-item"><span class="label">تاریخ ثبت</span><span class="value" id="infoRegDate">-</span></div>
+                <div class="info-item"><span class="label">ساعت ثبت</span><span class="value" id="infoRegTime">-</span></div>
+                <div class="info-item"><span class="label">فاصله از زایش</span><span class="value" id="infoBirthInterval">-</span></div>
+                <div class="info-item"><span class="label">جنسیت</span><span class="value" id="infoGender">-</span></div>
+                <div class="info-item"><span class="label">روزهای باز</span><span class="value" id="infoOpenDays">-</span></div>
+            </div>
+
+            <form id="editForm" class="form-grid">
+                <div id="formFields"></div>
+
+                <!-- Image Section -->
+                <div class="image-section">
+                    <div class="img-item">
+                        <label>تصویر ۱</label>
+                        <input type="file" accept="image/*" id="imgInput1">
+                        <div id="imgPreview1" class="img-preview-placeholder">بدون</div>
+                        <div class="img-actions">
+                            <button type="button" class="btn-sm btn-sm-danger" data-img="1">🗑 حذف</button>
+                        </div>
+                    </div>
+                    <div class="img-item">
+                        <label>تصویر ۲</label>
+                        <input type="file" accept="image/*" id="imgInput2">
+                        <div id="imgPreview2" class="img-preview-placeholder">بدون</div>
+                        <div class="img-actions">
+                            <button type="button" class="btn-sm btn-sm-danger" data-img="2">🗑 حذف</button>
+                        </div>
+                    </div>
+                    <div class="img-item">
+                        <label>تصویر ۳</label>
+                        <input type="file" accept="image/*" id="imgInput3">
+                        <div id="imgPreview3" class="img-preview-placeholder">بدون</div>
+                        <div class="img-actions">
+                            <button type="button" class="btn-sm btn-sm-danger" data-img="3">🗑 حذف</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="deleteRecordBtn">🗑 حذف دام</button>
+                    <button type="button" class="btn btn-outline" id="cancelEditBtn">لغو</button>
+                    <button type="submit" class="btn btn-success">💾 ذخیره</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gallery Modal -->
+    <div class="gallery-overlay" id="galleryOverlay">
+        <div class="gallery-content">
+            <button class="close-gallery" id="closeGalleryBtn">✕</button>
+            <img id="galleryMainImage" class="gallery-image" src="" alt="تصویر دام">
+            <div class="gallery-info">
+                <div class="gi-item"><span class="label">کد دام</span><span class="value" id="galleryCode">-</span></div>
+                <div class="gi-item"><span class="label">سن</span><span class="value" id="galleryAge">-</span></div>
+                <div class="gi-item"><span class="label">تاریخ تولد</span><span class="value" id="galleryBirth">-</span></div>
+                <div class="gi-item"><span class="label">تاریخ ثبت عکس</span><span class="value" id="galleryPhotoDate">-</span></div>
+            </div>
+            <div class="gallery-thumbs" id="galleryThumbs"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ============================================================
+    //  1.  DATA LAYER – IndexedDB (no keyPath, autoIncrement)
+    // ============================================================
+    const DB_NAME = 'LivestockDB_v9';
+    const DB_VERSION = 1;
+    const STORE_RECORDS = 'records';
+    const STORE_IMAGES = 'images';
+    const STORE_LOG = 'log';
+
+    let db = null;
+    let allRecords = [];
+    let headerKeys = [];
+    let imageCache = {};
+    let dataTable = null;
+    let editingId = null;
+    let currentFilter = 'all';
+    let columnOrder = [];
+
+    // ------------------------------------------------------------
+    //  Open DB
+    // ------------------------------------------------------------
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onupgradeneeded = (e) => {
+                const d = e.target.result;
+                if (!d.objectStoreNames.contains(STORE_RECORDS)) {
+                    d.createObjectStore(STORE_RECORDS, { autoIncrement: true });
+                }
+                if (!d.objectStoreNames.contains(STORE_IMAGES)) {
+                    const imgStore = d.createObjectStore(STORE_IMAGES, { keyPath: 'id' });
+                    imgStore.createIndex('body', 'body', { unique: false });
+                }
+                if (!d.objectStoreNames.contains(STORE_LOG)) {
+                    d.createObjectStore(STORE_LOG, { autoIncrement: true });
+                }
+            };
+            request.onsuccess = (e) => {
+                db = e.target.result;
+                resolve(db);
+            };
+            request.onerror = (e) => {
+                console.error('IndexedDB open error:', e.target.error);
+                reject(e.target.error);
+            };
+        });
+    }
+
+    // ------------------------------------------------------------
+    //  CRUD Records
+    // ------------------------------------------------------------
+    function putRecord(record) {
+        if (!record.body && record.بدن) record.body = record.بدن;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_RECORDS, 'readwrite');
+            const store = tx.objectStore(STORE_RECORDS);
+            const req = store.put(record);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function deleteRecord(id) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_RECORDS, 'readwrite');
+            const store = tx.objectStore(STORE_RECORDS);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function getAllRecords() {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_RECORDS, 'readonly');
+            const store = tx.objectStore(STORE_RECORDS);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    // ------------------------------------------------------------
+    //  CRUD Images
+    // ------------------------------------------------------------
+    function putImage(imageObj) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_IMAGES, 'readwrite');
+            const store = tx.objectStore(STORE_IMAGES);
+            const req = store.put(imageObj);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function deleteImage(id) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_IMAGES, 'readwrite');
+            const store = tx.objectStore(STORE_IMAGES);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function getImagesForBody(body) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_IMAGES, 'readonly');
+            const store = tx.objectStore(STORE_IMAGES);
+            const index = store.index('body');
+            const range = IDBKeyRange.only(body);
+            const req = index.getAll(range);
+            req.onsuccess = () => {
+                const images = req.result || [];
+                images.sort((a, b) => a.index - b.index);
+                resolve(images);
+            };
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function deleteAllImagesForBody(body) {
+        return new Promise(async (resolve, reject) => {
+            try {
+                const images = await getImagesForBody(body);
+                const tx = db.transaction(STORE_IMAGES, 'readwrite');
+                const store = tx.objectStore(STORE_IMAGES);
+                for (const img of images) {
+                    store.delete(img.id);
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            } catch (e) { reject(e); }
+        });
+    }
+
+    // ------------------------------------------------------------
+    //  CRUD Log
+    // ------------------------------------------------------------
+    function addLog(message) {
+        const entry = {
+            time: new Date().toLocaleString('fa-IR'),
+            message: message,
+            timestamp: Date.now()
+        };
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_LOG, 'readwrite');
+            const store = tx.objectStore(STORE_LOG);
+            const req = store.add(entry);
+            req.onsuccess = () => {
+                resolve();
+                showLog(entry);
+            };
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function showLog(entry) {
+        const area = document.getElementById('logArea');
+        area.style.display = 'block';
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerHTML = `<span class="time">${entry.time}</span> ${entry.message}`;
+        area.prepend(div);
+        if (area.children.length > 50) area.lastChild.remove();
+    }
+
+    // ============================================================
+    //  2.  HELPERS
+    // ============================================================
+    function getHeaderKeys(records) {
+        if (records.length === 0) return [];
+        const first = records[0];
+        return Object.keys(first).filter(k => k !== 'id' && k !== 'body');
+    }
+
+    function calculateAge(birthDate) {
+        if (!birthDate || birthDate === '' || birthDate === 'ندارد') return 'نامشخص';
+        try {
+            const parts = birthDate.split('/');
+            if (parts.length !== 3) return 'نامشخص';
+            const birth = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const now = new Date();
+            let years = now.getFullYear() - birth.getFullYear();
+            let months = now.getMonth() - birth.getMonth();
+            if (months < 0) { years--; months += 12; }
+            if (years < 0) return 'نامشخص';
+            return `${years} سال و ${months} ماه`;
+        } catch (e) { return 'نامشخص'; }
+    }
+
+    async function rebuildImageCache() {
+        imageCache = {};
+        for (const rec of allRecords) {
+            const body = rec.body || rec.بدن;
+            if (!body) continue;
+            const imgs = await getImagesForBody(body);
+            const map = {};
+            for (const img of imgs) {
+                map[img.index] = img.data;
+            }
+            imageCache[body] = map;
+        }
+    }
+
+    function getImageStatus(body) {
+        const imgMap = imageCache[body] || {};
+        const count = Object.keys(imgMap).length;
+        if (count === 3) return 'full';
+        if (count > 0) return 'partial';
+        return 'none';
+    }
+
+    // ============================================================
+    //  3.  RENDER TABLE
+    // ============================================================
+    function buildTableData(records) {
+        return records.map((rec, index) => {
+            const rowNum = index + 1;
+            const body = rec.body || rec.بدن;
+            const status = getImageStatus(body);
+            const imgMap = imageCache[body] || {};
+            let statusText = 'بدون', statusClass = 'none';
+            if (status === 'full') { statusText = 'کامل'; statusClass = 'full'; }
+            else if (status === 'partial') { statusText = 'ناقص'; statusClass = 'partial'; }
+
+            let dotsHtml = '';
+            for (let i = 1; i <= 3; i++) {
+                const exists = !!imgMap[i];
+                dotsHtml += `<span class="img-dot ${exists?'exists':'missing'}" data-body="${body}" data-index="${i}">${exists?'✓':'✕'}</span>`;
+            }
+            const imgColumn = `<span class="img-cell">${dotsHtml}</span><span class="cell-status ${statusClass}">${statusText}</span>`;
+
+            const row = { '#': rowNum, 'تصاویر': imgColumn };
+            const excludeKeys = ['id', 'body', 'بدن'];
+            for (const key of headerKeys) {
+                row[key] = rec[key] || '';
+            }
+            row._id = rec.id;
+            row._body = body;
+            return row;
+        });
+    }
+
+    function initDataTable(records) {
+        const tableData = buildTableData(records);
+        const columns = [
+            { data: '#', title: '#', orderable: true, width: '50px' },
+            { data: 'تصاویر', title: 'تصاویر', orderable: false, width: '130px' }
+        ];
+        for (const key of headerKeys) {
+            columns.push({ data: key, title: key });
+        }
+        columns.push({ data: '_id', visible: false });
+        columns.push({ data: '_body', visible: false });
+
+        if (dataTable) {
+            dataTable.destroy();
+            dataTable = null;
+        }
+
+        dataTable = $('#mainTable').DataTable({
+            data: tableData,
+            columns: columns,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+            order: [[0, 'asc']],
+            responsive: true,
+            language: {
+                search: 'جستجو:',
+                lengthMenu: 'نمایش _MENU_ ردیف',
+                info: 'نمایش _START_ تا _END_ از _TOTAL_ رکورد',
+                infoEmpty: 'هیچ رکوردی موجود نیست',
+                infoFiltered: '(فیلتر شده از _MAX_ رکورد)',
+                paginate: {
+                    first: 'ابتدا',
+                    previous: 'قبلی',
+                    next: 'بعدی',
+                    last: 'انتها'
+                }
+            },
+            drawCallback: function() {
+                // Attach click on image dots to open gallery
+                $('.img-dot').off('click').on('click', function(e) {
+                    e.stopPropagation();
+                    const body = $(this).data('body');
+                    const index = $(this).data('index');
+                    openGallery(body, index);
+                });
+            },
+            stateSave: true,
+            stateDuration: 0,
+            colReorder: true
+        });
+
+        // Click on row to edit
+        $('#mainTable tbody').off('click').on('click', 'tr', function() {
+            const data = dataTable.row(this).data();
+            if (data && data._id) {
+                openEditModal(data._id);
+            }
+        });
+
+        updateStats();
+    }
+
+    function refreshTable() {
+        if (dataTable) {
+            const tableData = buildTableData(allRecords);
+            dataTable.clear();
+            dataTable.rows.add(tableData);
+            dataTable.draw();
+        } else {
+            initDataTable(allRecords);
+        }
+        updateStats();
+    }
+
+    // ============================================================
+    //  4.  STATS & FILTERS
+    // ============================================================
+    function updateStats() {
+        let total = allRecords.length;
+        let full = 0, partial = 0, none = 0;
+        for (const rec of allRecords) {
+            const body = rec.body || rec.بدن;
+            const status = getImageStatus(body);
+            if (status === 'full') full++;
+            else if (status === 'partial') partial++;
+            else none++;
+        }
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('fullCount').textContent = full;
+        document.getElementById('partialCount').textContent = partial;
+        document.getElementById('noneCount').textContent = none;
+
+        // Update active filter
+        document.querySelectorAll('.stat-item').forEach(el => {
+            const filter = el.dataset.filter;
+            if (filter === currentFilter) el.classList.add('active');
+            else el.classList.remove('active');
+        });
+
+        // Apply filter to DataTable
+        if (dataTable) {
+            const filtered = allRecords.filter(rec => {
+                const body = rec.body || rec.بدن;
+                const status = getImageStatus(body);
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'full') return status === 'full';
+                if (currentFilter === 'partial') return status === 'partial';
+                if (currentFilter === 'none') return status === 'none';
+                return true;
+            });
+            const tableData = buildTableData(filtered);
+            dataTable.clear();
+            dataTable.rows.add(tableData);
+            dataTable.draw();
+        }
+    }
+
+    // ============================================================
+    //  5.  MODAL – Edit
+    // ============================================================
+    async function openEditModal(id) {
+        const rec = allRecords.find(r => r.id === id);
+        if (!rec) return;
+        editingId = id;
+        const body = rec.body || rec.بدن;
+
+        // Update info card
+        document.getElementById('infoCode').textContent = body || '-';
+        document.getElementById('infoBirth').textContent = rec['تاريخ تولد'] || '-';
+        document.getElementById('infoAge').textContent = calculateAge(rec['تاريخ تولد']);
+        document.getElementById('infoBirthDate').textContent = rec['تاريخ زايش'] || '-';
+        document.getElementById('infoFather').textContent = rec['پدر'] || '-';
+        document.getElementById('infoMother').textContent = rec['مادر'] || '-';
+        document.getElementById('infoPrevBirthAge').textContent = rec['سن زايش قبل'] || '-';
+        document.getElementById('infoRegDate').textContent = rec['تاريخ ثبت'] || '-';
+        document.getElementById('infoRegTime').textContent = rec['ساعت ثبت'] || '-';
+        document.getElementById('infoBirthInterval').textContent = rec['فاصله از زايش'] || '-';
+        document.getElementById('infoGender').textContent = rec['جنسيت'] || '-';
+        document.getElementById('infoOpenDays').textContent = rec['روزهاي باز'] || '-';
+
+        document.getElementById('modalBodyId').textContent = `(کد: ${body})`;
+
+        // Form fields
+        const formFields = document.getElementById('formFields');
+        let html = '';
+        const excludeKeys = ['id', 'body', 'بدن'];
+        for (const key of headerKeys) {
+            const val = rec[key] || '';
+            html += `
+                <div class="form-group">
+                    <label>${key}</label>
+                    <input type="text" name="${key}" value="${val}" autocomplete="off" />
+                </div>
+            `;
+        }
+        formFields.innerHTML = html;
+
+        // Load images
+        const imgMap = imageCache[body] || {};
+        for (let i = 1; i <= 3; i++) {
+            const preview = document.getElementById(`imgPreview${i}`);
+            const input = document.getElementById(`imgInput${i}`);
+            if (imgMap[i]) {
+                preview.innerHTML = `<img src="${imgMap[i]}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
+                preview.className = 'img-preview';
+            } else {
+                preview.innerHTML = 'بدون';
+                preview.className = 'img-preview-placeholder';
+            }
+            input.value = '';
+            // Store current image data for delete
+            preview.dataset.imageData = imgMap[i] || '';
+        }
+
+        document.getElementById('modalOverlay').classList.add('active');
+
+        // Focus first input
+        const firstInput = formFields.querySelector('input');
+        if (firstInput) setTimeout(() => firstInput.focus(), 100);
+
+        // Enter key navigation
+        const inputs = formFields.querySelectorAll('input');
+        inputs.forEach((input, idx) => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const next = inputs[idx + 1];
+                    if (next) next.focus();
+                    else {
+                        // Submit if last
+                        document.getElementById('editForm').dispatchEvent(new Event('submit'));
+                    }
+                }
+            });
+        });
+    }
+
+    function closeEditModal() {
+        document.getElementById('modalOverlay').classList.remove('active');
+        editingId = null;
+    }
+
+    async function saveEdit() {
+        if (editingId === null) return;
+        const rec = allRecords.find(r => r.id === editingId);
+        if (!rec) return;
+
+        const form = document.getElementById('editForm');
+        const inputs = form.querySelectorAll('input[type="text"]');
+        const oldData = { ...rec };
+
+        for (const inp of inputs) {
+            rec[inp.name] = inp.value;
+        }
+
+        const body = rec.body || rec.بدن;
+        const imgMap = imageCache[body] || {};
+        const changedImages = [];
+
+        for (let i = 1; i <= 3; i++) {
+            const input = document.getElementById(`imgInput${i}`);
+            if (input.files && input.files.length > 0) {
+                const file = input.files[0];
+                const data = await readFileAsBase64(file);
+                const imgObj = { id: `${body}_${i}`, body: body, index: i, data: data };
+                await putImage(imgObj);
+                if (!imgMap[i]) changedImages.push(i);
+                imgMap[i] = data;
+            }
+        }
+        imageCache[body] = imgMap;
+
+        await putRecord(rec);
+
+        // Log changes
+        let logMsg = `ویرایش دام ${body}: `;
+        let changes = [];
+        for (const key of Object.keys(rec)) {
+            if (key !== 'id' && key !== 'body' && oldData[key] !== rec[key]) {
+                changes.push(`${key}: "${oldData[key]||''}" → "${rec[key]||''}"`);
+            }
+        }
+        if (changedImages.length > 0) {
+            changes.push(`تصاویر ${changedImages.join(',')} آپلود شد`);
+        }
+        if (changes.length === 0 && changedImages.length === 0) {
+            logMsg += 'تغییری ثبت نشد';
+        } else {
+            logMsg += changes.join('، ');
+        }
+        await addLog(logMsg);
+
+        allRecords = await getAllRecords();
+        await rebuildImageCache();
+        refreshTable();
+        closeEditModal();
+        alert('✅ اطلاعات با موفقیت ذخیره شد.');
+    }
+
+    function readFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function deleteImageHandler(imgIndex) {
+        if (editingId === null) return;
+        const rec = allRecords.find(r => r.id === editingId);
+        if (!rec) return;
+        const body = rec.body || rec.بدن;
+        const imgId = `${body}_${imgIndex}`;
+        if (!confirm(`آیا از حذف تصویر ${imgIndex} مطمئن هستید؟`)) return;
+
+        try {
+            await deleteImage(imgId);
+            const imgMap = imageCache[body] || {};
+            delete imgMap[imgIndex];
+            imageCache[body] = imgMap;
+            await addLog(`حذف تصویر ${imgIndex} دام ${body}`);
+            // Refresh preview
+            const preview = document.getElementById(`imgPreview${imgIndex}`);
+            preview.innerHTML = 'بدون';
+            preview.className = 'img-preview-placeholder';
+            preview.dataset.imageData = '';
+            refreshTable();
+        } catch (e) {
+            alert('خطا در حذف تصویر');
+            console.error(e);
+        }
+    }
+
+    async function deleteRecordHandler() {
+        if (editingId === null) return;
+        const rec = allRecords.find(r => r.id === editingId);
+        if (!rec) return;
+        const body = rec.body || rec.بدن;
+        if (!confirm(`آیا از حذف دام با کد ${body} مطمئن هستید؟`)) return;
+        try {
+            await deleteRecord(editingId);
+            await deleteAllImagesForBody(body);
+            delete imageCache[body];
+            await addLog(`حذف دام ${body}`);
+            allRecords = await getAllRecords();
+            await rebuildImageCache();
+            refreshTable();
+            closeEditModal();
+        } catch (e) {
+            alert('خطا در حذف دام');
+            console.error(e);
+        }
+    }
+
+    // ============================================================
+    //  6.  GALLERY
+    // ============================================================
+    let galleryBody = null;
+    let galleryImages = [];
+
+    async function openGallery(body, startIndex = 1) {
+        galleryBody = body;
+        const imgs = await getImagesForBody(body);
+        galleryImages = imgs;
+        if (galleryImages.length === 0) {
+            alert('هیچ تصویری برای این دام وجود ندارد.');
+            return;
+        }
+
+        const rec = allRecords.find(r => (r.body === body) || (r.بدن === body));
+        document.getElementById('galleryCode').textContent = body;
+        document.getElementById('galleryAge').textContent = rec ? calculateAge(rec['تاريخ تولد']) : '-';
+        document.getElementById('galleryBirth').textContent = rec ? rec['تاريخ تولد'] || '-' : '-';
+        document.getElementById('galleryPhotoDate').textContent = rec ? rec['تاريخ ثبت'] || '-' : '-';
+
+        // Show thumbs
+        const thumbsDiv = document.getElementById('galleryThumbs');
+        thumbsDiv.innerHTML = '';
+        galleryImages.forEach((img, idx) => {
+            const thumb = document.createElement('img');
+            thumb.src = img.data;
+            thumb.alt = `تصویر ${idx+1}`;
+            thumb.title = `تصویر ${idx+1}`;
+            thumb.addEventListener('click', () => {
+                showGalleryImage(idx);
+            });
+            thumbsDiv.appendChild(thumb);
+        });
+
+        // Show the requested image
+        const targetIndex = galleryImages.findIndex(img => img.index === startIndex);
+        const showIdx = targetIndex >= 0 ? targetIndex : 0;
+        showGalleryImage(showIdx);
+
+        document.getElementById('galleryOverlay').classList.add('active');
+    }
+
+    function showGalleryImage(index) {
+        if (index < 0 || index >= galleryImages.length) return;
+        const mainImg = document.getElementById('galleryMainImage');
+        mainImg.src = galleryImages[index].data;
+        mainImg.alt = `تصویر ${index+1}`;
+
+        // Highlight thumbnail
+        const thumbs = document.querySelectorAll('#galleryThumbs img');
+        thumbs.forEach((el, idx) => {
+            el.style.borderColor = idx === index ? 'var(--accent)' : 'var(--border-color)';
+            el.style.transform = idx === index ? 'scale(1.1)' : 'scale(1)';
+        });
+    }
+
+    function closeGallery() {
+        document.getElementById('galleryOverlay').classList.remove('active');
+        galleryBody = null;
+        galleryImages = [];
+    }
+
+    // ============================================================
+    //  7.  UPLOAD EXCEL
+    // ============================================================
+    function handleFileUpload(file) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                if (rows.length === 0) {
+                    alert('فایل اکسل خالی است یا فرمت صحیح ندارد.');
+                    return;
+                }
+                if (!rows[0].بدن) {
+                    alert('فایل باید شامل ستون "بدن" باشد.');
+                    return;
+                }
+
+                let added = 0;
+                if (allRecords.length > 0) {
+                    if (!confirm('آیا داده‌های موجود را پاک کرده و با داده‌های جدید جایگزین کنید؟ (برای افزودن بدون پاک کردن، "لغو" بزنید)')) {
+                        for (const row of rows) {
+                            if (row.بدن) {
+                                const rec = { ...row, body: row.بدن };
+                                await putRecord(rec);
+                                added++;
+                            }
+                        }
+                    } else {
+                        const tx = db.transaction(STORE_RECORDS, 'readwrite');
+                        const store = tx.objectStore(STORE_RECORDS);
+                        await new Promise((resolve, reject) => {
+                            const req = store.clear();
+                            req.onsuccess = resolve;
+                            req.onerror = () => reject(req.error);
+                        });
+                        const txImg = db.transaction(STORE_IMAGES, 'readwrite');
+                        const storeImg = txImg.objectStore(STORE_IMAGES);
+                        await new Promise((resolve, reject) => {
+                            const req = storeImg.clear();
+                            req.onsuccess = resolve;
+                            req.onerror = () => reject(req.error);
+                        });
+                        imageCache = {};
+                        for (const row of rows) {
+                            if (row.بدن) {
+                                const rec = { ...row, body: row.بدن };
+                                await putRecord(rec);
+                                added++;
+                            }
+                        }
+                    }
+                } else {
+                    for (const row of rows) {
+                        if (row.بدن) {
+                            const rec = { ...row, body: row.بدن };
+                            await putRecord(rec);
+                            added++;
+                        }
+                    }
+                }
+
+                await addLog(`آپلود فایل اکسل: ${added} رکورد جدید`);
+
+                allRecords = await getAllRecords();
+                headerKeys = getHeaderKeys(allRecords);
+                await rebuildImageCache();
+
+                // Rebuild table
+                if (dataTable) {
+                    dataTable.destroy();
+                    dataTable = null;
+                }
+                const thead = document.querySelector('#mainTable thead tr');
+                let headerHtml = '<th>#</th><th>تصاویر</th>';
+                for (const key of headerKeys) {
+                    headerHtml += `<th>${key}</th>`;
+                }
+                thead.innerHTML = headerHtml;
+
+                initDataTable(allRecords);
+                alert(`✅ ${added} رکورد با موفقیت بارگذاری شدند.`);
+            } catch (err) {
+                console.error(err);
+                alert('خطا در خواندن فایل اکسل: ' + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    // ============================================================
+    //  8.  DOWNLOAD SAMPLE
+    // ============================================================
+    function downloadSampleExcel() {
+        const sample = [{
+            "بدن": "12345",
+            "تاريخ زايش": "1404/01/01",
+            "نوع دام": "شيري",
+            "وضعيت زايمان قبلي": "طبيعي",
+            "بهاربند": "پرشير",
+            "باركد": "",
+            "تاريخ تولد": "1399/01/01",
+            "پلاستيكي": "12345",
+            "فلزي": "",
+            "فلزي 2": "",
+            "ثبت": "",
+            "تاريخ توليدمثلي": "1404/06/01",
+            "تاريخ خشكي": "1404/12/01",
+            "تاريخ ركورد": "1404/12/15",
+            "جمع آخرين ركوردشير": "35",
+            "شيرقبلي": "30",
+            "ركوردقبلي": "1404/11/01",
+            "سن به روز": "1500",
+            "فاصله از تلقيح": "120",
+            "فاصله آخرين تلقيح": "120",
+            "فاصله از زايش": "280",
+            "سن تلقيح منجر به آبستني": "1400",
+            "سن زايش قبل": "1300",
+            "روزهاي باز": "100",
+            "جنسيت": "ماده",
+            "تاريخ ثبت": "1404/12/20",
+            "ساعت ثبت": "10:30",
+            "سريال": "4261400010100000"
+        }];
+        const ws = XLSX.utils.json_to_sheet(sample);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Rose');
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/octet-stream' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'نمونه_دام.xlsx';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    }
+
+    // ============================================================
+    //  9.  TEST FUNCTION
+    // ============================================================
+    let testVisible = false;
+
+    async function runTests() {
+        const results = document.getElementById('testResults');
+        if (testVisible) {
+            results.style.display = 'none';
+            testVisible = false;
+            return;
+        }
+        testVisible = true;
+        results.style.display = 'block';
+        let html = '<h4>نتایج تست:</h4><ul style="list-style:none;padding:0;">';
+
+        const libs = [
+            { name: 'jQuery', check: typeof $ !== 'undefined' },
+            { name: 'DataTables', check: typeof $.fn.dataTable !== 'undefined' },
+            { name: 'XLSX', check: typeof XLSX !== 'undefined' }
+        ];
+        let allOk = true;
+        for (const lib of libs) {
+            const ok = lib.check;
+            if (!ok) allOk = false;
+            html += `<li><span class="${ok?'ok':'fail'}">${ok?'✓':'✕'}</span> ${lib.name}</li>`;
+        }
+
+        try {
+            if (db) {
+                const testKey = 'test_' + Date.now();
+                const testStore = db.transaction(STORE_RECORDS, 'readwrite').objectStore(STORE_RECORDS);
+                const testRec = { body: testKey, 'تست': 'OK' };
+                const id = await new Promise((resolve, reject) => {
+                    const req = testStore.put(testRec);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+                await new Promise((resolve, reject) => {
+                    const req = testStore.delete(id);
+                    req.onsuccess = resolve;
+                    req.onerror = () => reject(req.error);
+                });
+                html += `<li><span class="ok">✓</span> IndexedDB (عملیات خواندن/نوشتن)</li>`;
+            } else {
+                html += `<li><span class="fail">✕</span> IndexedDB (اتصال برقرار نشد)</li>`;
+                allOk = false;
+            }
+        } catch (e) {
+            html += `<li><span class="fail">✕</span> IndexedDB (خطا: ${e.message})</li>`;
+            allOk = false;
+        }
+
+        html += `<li>تعداد رکوردهای موجود: <strong>${allRecords.length}</strong></li>`;
+        html += `</ul>`;
+
+        if (allOk && allRecords.length > 0) {
+            html += `<p class="ok">✅ همه کتابخانه‌ها و دیتابیس به درستی کار می‌کنند.</p>`;
+        } else if (allOk && allRecords.length === 0) {
+            html += `<p class="ok">✅ کتابخانه‌ها سالم هستند، اما هیچ داده‌ای در دیتابیس وجود ندارد. لطفاً یک فایل اکسل آپلود کنید.</p>`;
+        } else {
+            html += `<p class="fail">❌ برخی از کتابخانه‌ها یا دیتابیس مشکل دارند. لطفاً فایل‌های کتابخانه را بررسی کنید.</p>`;
+        }
+        results.innerHTML = html;
+    }
+
+    // ============================================================
+    //  10. THEME TOGGLE
+    // ============================================================
+    let darkMode = false;
+
+    function toggleTheme() {
+        darkMode = !darkMode;
+        document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : '');
+        document.querySelector('#themeToggle span').textContent = darkMode ? 'روشن' : 'تم';
+        document.querySelector('#themeToggle').innerHTML = darkMode ? '☀️ <span>روشن</span>' : '🌙 <span>تم</span>';
+    }
+
+    // ============================================================
+    //  11. INIT
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            await openDB();
+            allRecords = await getAllRecords();
+            headerKeys = getHeaderKeys(allRecords);
+            await rebuildImageCache();
+
+            // Set initial header
+            const thead = document.querySelector('#mainTable thead tr');
+            let headerHtml = '<th>#</th><th>تصاویر</th>';
+            for (const key of headerKeys) {
+                headerHtml += `<th>${key}</th>`;
+            }
+            thead.innerHTML = headerHtml;
+
+            initDataTable(allRecords);
+
+            // ---- Event Listeners ----
+            document.getElementById('uploadBtn').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileUpload(e.target.files[0]);
+                }
+                e.target.value = '';
+            });
+
+            document.getElementById('downloadSampleBtn').addEventListener('click', downloadSampleExcel);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('testBtn').addEventListener('click', runTests);
+
+            // Filter clicks
+            document.querySelectorAll('.stat-item').forEach(el => {
+                el.addEventListener('click', function() {
+                    currentFilter = this.dataset.filter;
+                    updateStats();
+                });
+            });
+
+            document.getElementById('closeModalBtn').addEventListener('click', closeEditModal);
+            document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+            document.getElementById('modalOverlay').addEventListener('click', function(e) {
+                if (e.target === e.currentTarget) closeEditModal();
+            });
+
+            document.getElementById('editForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveEdit();
+            });
+
+            document.getElementById('deleteRecordBtn').addEventListener('click', deleteRecordHandler);
+
+            // Image delete buttons
+            document.querySelectorAll('.img-actions .btn-sm-danger').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.img);
+                    deleteImageHandler(idx);
+                });
+            });
+
+            // Image preview click to open gallery
+            document.querySelectorAll('.img-preview, .img-preview-placeholder').forEach(el => {
+                el.addEventListener('click', function() {
+                    if (editingId === null) return;
+                    const rec = allRecords.find(r => r.id === editingId);
+                    if (!rec) return;
+                    const body = rec.body || rec.بدن;
+                    openGallery(body, 1);
+                });
+            });
+
+            // Gallery events
+            document.getElementById('closeGalleryBtn').addEventListener('click', closeGallery);
+            document.getElementById('galleryOverlay').addEventListener('click', function(e) {
+                if (e.target === e.currentTarget) closeGallery();
+            });
+            // Keyboard for gallery
+            document.addEventListener('keydown', function(e) {
+                if (document.getElementById('galleryOverlay').classList.contains('active')) {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const currentSrc = document.getElementById('galleryMainImage').src;
+                        const currentIdx = galleryImages.findIndex(img => img.data === currentSrc);
+                        if (currentIdx < galleryImages.length - 1) showGalleryImage(currentIdx + 1);
+                    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        const currentSrc = document.getElementById('galleryMainImage').src;
+                        const currentIdx = galleryImages.findIndex(img => img.data === currentSrc);
+                        if (currentIdx > 0) showGalleryImage(currentIdx - 1);
+                    } else if (e.key === 'Escape') {
+                        closeGallery();
+                    }
+                }
+            });
+
+            // Auto-save column order
+            $(document).on('column-reorder', function(e, settings, details) {
+                const order = details.mapping;
+                columnOrder = order;
+                localStorage.setItem('dt_colOrder', JSON.stringify(order));
+                addLog('ترتیب ستون‌ها تغییر کرد');
+            });
+
+            // Restore column order if exists
+            const savedOrder = localStorage.getItem('dt_colOrder');
+            if (savedOrder && dataTable) {
+                try {
+                    const order = JSON.parse(savedOrder);
+                    // Apply after initialization
+                    setTimeout(() => {
+                        if (dataTable && order.length > 0) {
+                            dataTable.colReorder.order(order);
+                        }
+                    }, 500);
+                } catch(e) {}
+            }
+
+            // Push empty columns to end
+            setTimeout(() => {
+                if (dataTable) {
+                    const cols = dataTable.columns();
+                    const emptyCols = [];
+                    for (let i = 0; i < cols.length; i++) {
+                        const data = cols.data(i);
+                        const hasData = data.some(d => d && d !== '');
+                        if (!hasData && i > 1) { // skip # and images
+                            emptyCols.push(i);
+                        }
+                    }
+                    if (emptyCols.length > 0) {
+                        // Move empty columns to end (simplified: just reorder)
+                        // We'll use colReorder
+                        const currentOrder = dataTable.colReorder.order();
+                        const nonEmpty = currentOrder.filter(idx => !emptyCols.includes(idx));
+                        const newOrder = [...nonEmpty, ...emptyCols];
+                        dataTable.colReorder.order(newOrder);
+                        addLog('ستون‌های خالی به انتها منتقل شدند');
+                    }
+                }
+            }, 1000);
+
+        } catch (err) {
+            console.error('Init error:', err);
+            alert('خطا در راه‌اندازی برنامه: ' + err.message);
+        }
+    });
+</script>
+
+</body>
+</html>
