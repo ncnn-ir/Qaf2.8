@@ -655,6 +655,17 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 
 @media (max-width:820px){.news-layout{grid-template-columns:1fr!important}}
 @media (max-width:640px){body{padding:calc(var(--header-h) + 10px) 8px calc(var(--nav-h) + 56px)}.hdr{height:58px;top:calc(8px + env(safe-area-inset-top))}.brand-mark-wrap{width:44px;height:44px}.brand-qaf-text{font-size:1.75rem}.brand-balloon{font-size:.32rem;padding:1px 4px}.bb{height:44px;padding:0 11px}.bb.active{min-width:88px}.nav-extra .icon-btn{width:34px;height:34px}.contact-actions-grid{grid-template-columns:repeat(3,1fr)}.sf-card{height:46px}.sf-half{font-size:26px}}
+
+/* قاف ۲.۹: هم‌ترازی ماه و حذف بازتاب شیشه‌ای هدر */
+.about-hero-content{position:relative;z-index:3;display:flex;align-items:center;gap:14px;width:100%;text-shadow:0 2px 12px rgba(0,0,0,.9)}
+#aboutGalaxyCanvas{z-index:1}
+.about-hero .logo-wrap,.about-hero-text{z-index:3}
+.hdr::before,.hdr::after{background-image:none!important;opacity:0!important;filter:none!important;}
+.load-qaf{gap:0;letter-spacing:0}
+.load-qaf-ch{letter-spacing:0;margin-inline:-.025em}
+.load-qaf.assembled .load-qaf-ch{letter-spacing:0}
+.load-balloon{font-size:.58rem;padding:4px 11px;margin-top:-12px;letter-spacing:.08em;border-color:rgba(200,210,230,.22);background:rgba(180,190,215,.08);box-shadow:0 3px 12px rgba(0,0,0,.22)}
+
 </style>
 </head>
 <body>
@@ -666,7 +677,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 <div class="preloader" id="preloader">
   <div class="load-glow"></div>
   <div class="load-qaf"><span class="load-qaf-ch" data-i="0">ق</span><span class="load-qaf-ch" data-i="1">ا</span><span class="load-qaf-ch" data-i="2">ف</span></div>
-  <div class="load-balloon">V 2.8.0 · 1404/08/20</div>
+  <div class="load-balloon">V 2.9.0 · 1405/09/13</div>
   <div class="load-progress"><span></span></div>
 </div>
 
@@ -679,7 +690,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
       </div>
       <div class="brand-stack">
         <span class="brand-qaf-text">قاف</span>
-        <span class="brand-balloon">v2.8.0</span>
+        <span class="brand-balloon">v2.9.0</span>
       </div>
     </div>
   </div>
@@ -1497,13 +1508,13 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 <script>
 'use strict';
 /* ═══════════════════════════════════════════════════════════════════
-   قاف ۲.۸.۰ — استودیوی طراحی
+   قاف ۲.۹.۰ — استودیوی طراحی
    ═══════════════════════════════════════════════════════════════════ */
 
 var APP = {
-  version: '2.8.0',
+  version: '2.9.0',
   buildDate: new Date(2025, 0, 31),
-  updateDate: '۱۴۰۴/۰۸/۲۰',
+  updateDate: 'جمعه ۱۳ آذر ۱۴۰۵',
   developer: 'گروه هنری اقاقیا',
   author: 'حسن حاجی قاسمی',
   location: 'نیشابور',
@@ -1515,15 +1526,21 @@ var APP = {
   logoUrl: 'https://ncnn.ir/oi/Qaf.webp'
 };
 
-var STORE_KEY = 'qaf_v280_state';
-var STORE_BAK = 'qaf_v280_bak';
-var STORE_SETTINGS = 'qaf_v280_settings';
-var LEGACY_KEYS = ['qaf_v270_state','qaf_v260_state','qaf_v250_state','qaf_v243_state','qaf_v242_state','qaf_v241_state','qaf_v24_state','qaf_v23_final'];
+var STORE_KEY = 'qaf_v290_state';
+var STORE_BAK = 'qaf_v290_bak';
+var STORE_SETTINGS = 'qaf_v290_settings';
+var LEGACY_KEYS = ['qaf_v280_state','qaf_v270_state','qaf_v260_state','qaf_v250_state','qaf_v243_state','qaf_v242_state','qaf_v241_state','qaf_v24_state','qaf_v23_final'];
 var AUTO_BAK_INTERVAL = 30000;
 var IDLE_NAV_DELAY = 4200;
 var DB_API = { config:'qaf-db-config.php', setup:'qaf-db-setup.php', api:'qaf-db-api.php', health:'qaf-db-health.php' };
 
 var DEFAULT_UPDATES = [
+  { code:'2.9.0', date:'۱۴۰۵/۰۹/۱۳', title:'نسخه ۲.۹ — بهبود تجربه کاربری، آسمان شب و پایداری', items:[
+    'بازطراحی آسمان شب بخش درباره با ستاره‌های چندلایه و ماه در سمت چپ کادر برای جلوگیری از هم‌پوشانی با نوشته‌ها.',
+    'حرکت ماه و عناصر آسمان با دامنه کمتر و سرعت آرام‌تر برای تجربه بصری ملایم‌تر.',
+    'ارتقای شناسه نسخه برنامه به ۲.۹.۰ و ثبت تاریخ انتشار جمعه ۱۳ آذر ۱۴۰۵.',
+    'حفظ تاریخچه نسخه‌های پیشین بدون حذف یا بازنویسی سوابق قبلی.'
+  ]},
   { code:'2.8.0', date:'۱۴۰۴/۰۸/۲۰', title:'نسخه ۲.۸ — پکیج‌های طراحی + درخت زوم + ذرات آتش', items:[
     'پکیج‌های طراحی: Material / Apple / Fluent / Neumorph / Brutalist',
     'نمای درختی با قابلیت زوم و کلیک',
@@ -3026,15 +3043,15 @@ function initAboutGalaxy(){
     mw.addColorStop(0, 'rgba(80,60,140,0)'); mw.addColorStop(.5, 'rgba(120,100,200,.1)'); mw.addColorStop(1, 'rgba(80,60,140,0)');
     ctx.fillStyle = mw; ctx.fillRect(-W * .3, H * .15, W * 1.6, H * .4); ctx.restore();
     /* Moon inside the box */
-    moon.phase += .002;
-    var mxx = moon.baseX + Math.sin(moon.phase) * moon.orbit + mx * .6;
-    var myy = moon.baseY + Math.cos(moon.phase * .7) * moon.orbit * .6 + my * .6;
+    moon.phase += .0007;
+    var mxx = moon.baseX + Math.sin(moon.phase) * moon.orbit + mx * .18;
+    var myy = moon.baseY + Math.cos(moon.phase * .7) * moon.orbit * .4 + my * .18;
     var mr = moon.r;
     var halo = ctx.createRadialGradient(mxx, myy, 0, mxx, myy, mr * 6);
-    halo.addColorStop(0, 'rgba(255,250,235,.5)'); halo.addColorStop(.15, 'rgba(240,230,210,.25)'); halo.addColorStop(.4, 'rgba(200,190,220,.1)'); halo.addColorStop(1, 'transparent');
+    halo.addColorStop(0, 'rgba(220,228,245,.22)'); halo.addColorStop(.15, 'rgba(210,220,238,.12)'); halo.addColorStop(.4, 'rgba(190,205,230,.055)'); halo.addColorStop(1, 'transparent');
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mxx, myy, mr * 6, 0, Math.PI * 2); ctx.fill();
     var moonGrad = ctx.createRadialGradient(mxx - mr * .4, myy - mr * .4, 0, mxx, myy, mr);
-    moonGrad.addColorStop(0, '#fffefa'); moonGrad.addColorStop(.32, '#f8f3e0'); moonGrad.addColorStop(.68, '#e8dfc5'); moonGrad.addColorStop(.9, '#cfc6ab'); moonGrad.addColorStop(1, '#a89e85');
+    moonGrad.addColorStop(0, '#fff'); moonGrad.addColorStop(.32, '#e8edf5'); moonGrad.addColorStop(.68, '#cbd3df'); moonGrad.addColorStop(.9, '#aeb8c8'); moonGrad.addColorStop(1, '#7f8a9d');
     ctx.fillStyle = moonGrad; ctx.beginPath(); ctx.arc(mxx, myy, mr, 0, Math.PI * 2); ctx.fill();
     /* Craters */
     [{ dx:.35, dy:-.3, r:.24, a:.35 }, { dx:-.3, dy:.38, r:.18, a:.30 }, { dx:.2, dy:.45, r:.16, a:.28 }, { dx:-.5, dy:-.22, r:.15, a:.26 }, { dx:.48, dy:.3, r:.12, a:.24 }, { dx:-.15, dy:-.5, r:.14, a:.28 }, { dx:.6, dy:-.15, r:.10, a:.22 }, { dx:-.6, dy:.2, r:.11, a:.24 }, { dx:.05, dy:.6, r:.09, a:.20 }].forEach(function(c){
