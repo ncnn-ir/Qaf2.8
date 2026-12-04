@@ -1,30 +1,24 @@
 import '@material/web/all.js';
 import {styles as typeStyles} from '@material/web/typography/md-typescale-styles.js';
-document.adoptedStyleSheets.push(typeStyles.styleSheet);
+if (!document.adoptedStyleSheets.includes(typeStyles.styleSheet)) {
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, typeStyles.styleSheet];
+}
 const root=document.documentElement;
-function apply(){
-  const enabled=root.dataset.design==='material';
-  root.style.setProperty('--md-sys-color-primary',getComputedStyle(root).getPropertyValue('--pri').trim()||'#6750a4');
-  root.style.setProperty('--md-sys-color-on-primary','#fff');
-  root.style.setProperty('--md-sys-color-surface',getComputedStyle(root).getPropertyValue('--surface1').trim()||'#fffbfe');
-  root.style.setProperty('--md-sys-color-on-surface',getComputedStyle(root).getPropertyValue('--content-text').trim()||'#1d1b20');
-  root.style.setProperty('--md-sys-color-surface-container',getComputedStyle(root).getPropertyValue('--surface2').trim()||'#f3edf7');
-  root.style.setProperty('--md-sys-color-outline',getComputedStyle(root).getPropertyValue('--content-border').trim()||'#79747e');
-  document.querySelectorAll('[data-material-only]').forEach(el=>el.hidden=!enabled);
-  if(enabled) mountPreview();
-}
-function mountPreview(){
-  const settings=document.querySelector('#settingsModal .settings-grid');
-  if(!settings||document.querySelector('#qafMaterialWebPreview'))return;
-  const box=document.createElement('section');
-  box.id='qafMaterialWebPreview';box.dataset.materialOnly='true';box.hidden=root.dataset.design!=='material';box.className='settings-row';box.style.cssText='grid-column:1/-1;display:grid;gap:12px';
-  box.innerHTML='<div><b>Material Web · کامپوننت‌های واقعی</b><p class="tiny muted">این بخش با Web Components رسمی Material 3 ساخته شده است؛ وضعیت بارگذاری کتابخانه در همین‌جا نمایش داده می‌شود.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><md-filled-button id="qafMdTest">دکمه Material</md-filled-button><md-outlined-button id="qafMdDialog">نمایش دیالوگ</md-outlined-button><md-outlined-text-field id="qafMdField" label="ورودی آزمایشی" supporting-text="نمونه فیلد واقعی Material"></md-outlined-text-field><md-checkbox id="qafMdCheck""></md-checkbox><label for="qafMdCheck">فعال</label></div><div id="qafMdStatus" class="tiny muted">Material Web بارگذاری شد.</div><md-dialog id="qafMdSampleDialog"><div slot="headline">Material 3 Dialog</div><div slot="content">این دیالوگ از کامپوننت رسمی md-dialog استفاده می‌کند.</div><div slot="actions"><md-text-button id="qafMdClose">بستن</md-text-button></div></md-dialog>';
-  settings.append(box);
-  box.querySelector('#qafMdTest').addEventListener('click',()=>{box.querySelector('#qafMdStatus').textContent='کامپوننت دکمه Material فعال است.'});
-  box.querySelector('#qafMdDialog').addEventListener('click',()=>box.querySelector('#qafMdSampleDialog').show());
-  box.querySelector('#qafMdClose').addEventListener('click',()=>box.querySelector('#qafMdSampleDialog').close());
-}
+const css=[
+'html[data-design="material"]{color-scheme:light dark;--md-sys-color-primary:var(--pri,#6750a4);--md-sys-color-on-primary:#fff;--md-sys-color-primary-container:var(--surface2);--md-sys-color-on-primary-container:var(--content-text);--md-sys-color-surface:var(--surface1);--md-sys-color-surface-dim:var(--surface1);--md-sys-color-surface-container-low:var(--surface2);--md-sys-color-surface-container:var(--surface2);--md-sys-color-surface-container-high:var(--surface3);--md-sys-color-on-surface:var(--content-text);--md-sys-color-on-surface-variant:var(--content-muted);--md-sys-color-outline:var(--content-border);--md-sys-color-outline-variant:var(--content-border);--md-ref-typeface-plain:var(--font,Roboto),sans-serif;--md-ref-typeface-brand:Roboto,var(--font),sans-serif;--md-sys-shape-corner-extra-small:4px;--md-sys-shape-corner-small:8px;--md-sys-shape-corner-medium:12px;--md-sys-shape-corner-large:16px;--md-sys-shape-corner-extra-large:28px}',
+'html[data-design="material"] body{font-family:var(--font,Roboto),sans-serif}',
+'html[data-design="material"] .card,html[data-design="material"] .modal-box,html[data-design="material"] .settings-row,html[data-design="material"] .qb-panel{border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.08)}',
+'html[data-design="material"] .btn,html[data-design="material"] .icon-btn{border-radius:100px;transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}',
+'html[data-design="material"] .input,html[data-design="material"] .select,html[data-design="material"] .textarea,html[data-design="material"] input:not([type=checkbox]):not([type=radio]):not([type=range]),html[data-design="material"] select,html[data-design="material"] textarea{border-radius:12px}',
+'html[data-design="material"] :is(button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:2px}',
+'html[data-design="material"] md-filled-button,html[data-design="material"] md-outlined-button,html[data-design="material"] md-text-button,html[data-design="material"] md-outlined-text-field,html[data-design="material"] md-checkbox,html[data-design="material"] md-dialog{font-family:var(--font,Roboto),sans-serif}',
+'html[data-design="material"] md-outlined-text-field{direction:rtl}',
+'#qafMaterialWebPreview{display:grid;gap:12px}#qafMaterialWebPreview .md-demo-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#qafMaterialWebPreview .md-demo-card{border:1px solid var(--content-border);border-radius:18px;padding:14px;background:var(--surface1)}',
+'#settingsModal .settings-grid.qs-pane.active{display:grid}'
+].join('\n');
+const style=document.createElement('style');style.id='qafMaterialTheme';style.textContent=css;document.head.append(style);
+function setTokens(){const s=getComputedStyle(root),get=(k,d)=>s.getPropertyValue(k).trim()||d;root.style.setProperty('--md-sys-color-primary',get('--pri','#6750a4'));root.style.setProperty('--md-sys-color-on-primary','#fff');root.style.setProperty('--md-sys-color-surface',get('--surface1','#fffbfe'));root.style.setProperty('--md-sys-color-on-surface',get('--content-text','#1d1b20'));root.style.setProperty('--md-sys-color-outline',get('--content-border','#79747e'));root.style.setProperty('--md-sys-color-surface-container',get('--surface2','#f3edf7'));root.style.setProperty('--md-sys-color-surface-container-high',get('--surface3','#ece6f0'));}
+function mountPreview(){const settings=document.querySelector('#settingsModal .settings-grid');if(!settings||document.querySelector('#qafMaterialWebPreview'))return;const box=document.createElement('section');box.id='qafMaterialWebPreview';box.dataset.materialOnly='true';box.className='settings-row';box.style.cssText='grid-column:1/-1;display:grid;gap:12px;align-items:stretch';box.innerHTML='<div><b>Material Web · کامپوننت‌های رسمی Material 3</b><p class="tiny muted">نمونه زنده از Web Components کتابخانه رسمی گوگل؛ این اجزا کنترل بومی مرورگر نیستند.</p></div><div class="md-demo-card"><div class="md-demo-row"><md-filled-button id="qafMdTest">دکمه اصلی</md-filled-button><md-outlined-button id="qafMdDialog">نمایش دیالوگ</md-outlined-button><md-checkbox id="qafMdCheck"></md-checkbox><label for="qafMdCheck">فعال‌سازی گزینه</label></div><div class="md-demo-row" style="margin-top:14px"><md-outlined-text-field id="qafMdField" label="عنوان آزمایشی" supporting-text="ورودی واقعی Material Web"></md-outlined-text-field></div><div id="qafMdStatus" class="tiny muted" role="status" aria-live="polite">کامپوننت‌ها آماده‌اند.</div></div><md-dialog id="qafMdSampleDialog"><div slot="headline">دیالوگ Material 3</div><div slot="content">این پنجره با کامپوننت رسمی md-dialog ساخته شده است.</div><div slot="actions"><md-text-button id="qafMdClose">بستن</md-text-button></div></md-dialog>';settings.append(box);box.querySelector('#qafMdTest').addEventListener('click',()=>{box.querySelector('#qafMdStatus').textContent='رویداد کلیک از md-filled-button دریافت شد.'});box.querySelector('#qafMdDialog').addEventListener('click',()=>box.querySelector('#qafMdSampleDialog').show());box.querySelector('#qafMdClose').addEventListener('click',()=>box.querySelector('#qafMdSampleDialog').close());box.querySelector('#qafMdField').addEventListener('input',e=>{box.querySelector('#qafMdStatus').textContent='مقدار ورودی: '+e.target.value});}
+function apply(){setTokens();const enabled=root.dataset.design==='material';document.querySelectorAll('[data-material-only]').forEach(el=>el.hidden=!enabled);if(enabled)mountPreview();}
 const observer=new MutationObserver(apply);observer.observe(root,{attributes:true,attributeFilter:['data-design','data-theme']});
-window.QafMaterialWeb={ready:true,version:'2.5.0',apply};
-window.dispatchEvent(new CustomEvent('qaf-material-ready'));
-apply();
+window.QafMaterialWeb={ready:true,version:'2.5.0',apply,library:'@material/web'};window.dispatchEvent(new CustomEvent('qaf-material-ready'));apply();
