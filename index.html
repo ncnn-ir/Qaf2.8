@@ -2957,7 +2957,7 @@ function importCalendarICS(file){
           var lines=block.split(/\r?\n/),line=lines.find(function(x){return x.toUpperCase().indexOf(key.toUpperCase()+':')===0||x.toUpperCase().indexOf(key.toUpperCase()+';')===0;});
           return line?icsUnescape(line.slice(line.indexOf(':')+1).trim()):'';
         };
-        var start=block.match(/^DTSTART(?:;VALUE=DATE)?:(\d{8})(?:T(\d{2})(\d{2}))?/mi);
+        var start=block.match(/^DTSTART(?:;[^:]*)?:(\d{8})(?:T(\d{2})(\d{2}))?/mi);
         var title=get('SUMMARY');
         if(!start||!title) return;
         var gd=new Date(Number(start[1].slice(0,4)),Number(start[1].slice(4,6))-1,Number(start[1].slice(6,8)));
