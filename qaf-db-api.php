@@ -130,6 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':nodes' => json_encode($p['nodes'] ?? [], JSON_UNESCAPED_UNICODE),
                         ':images' => json_encode($p['images'] ?? [], JSON_UNESCAPED_UNICODE),
                         ':files' => json_encode($p['files'] ?? [], JSON_UNESCAPED_UNICODE),
+                        ':blueprint' => json_encode($p['blueprint'] ?? null, JSON_UNESCAPED_UNICODE),
                         ':events' => json_encode($p['events'] ?? [], JSON_UNESCAPED_UNICODE),
                         ':mode' => $p['mode'] ?? 'online'
                     ]);
