@@ -3719,7 +3719,7 @@ function bindEvents(){
         if(!merge&&!confirm('اطلاعات فعلی با فایل انتخابی جایگزین شود؟')) return;
         if(merge){
           Object.entries(proj).forEach(function(entry){state.projects[entry[0]]=entry[1];});
-          if(full){state.events=mergeById(state.events,d.events);state.editLog=mergeById(state.editLog,d.editLog);state.updates=mergeById(state.updates,d.updates);Object.assign(state.modes,d.modes||{});state.settings=Object.assign({},state.settings,d.settings||{});}
+          if(full){state.events=mergeById(state.events,d.events);state.editLog=mergeById(state.editLog,d.editLog);state.updates=mergeById(state.updates,d.updates);Object.assign(state.modes,d.modes||{});state.settings=Object.assign({},state.settings,d.settings||{});if(Array.isArray(d.backups))state.backups=state.backups.concat(d.backups).slice(-30);}
         }else{
           state.projects=JSON.parse(JSON.stringify(proj));
           if(full){
@@ -3729,9 +3729,10 @@ function bindEvents(){
             if(d.modes)state.modes=d.modes;
             if(d.settings)state.settings=Object.assign({},state.settings,d.settings);
             if(d.theme)state.theme=d.theme;
+            if(Array.isArray(d.backups))state.backups=d.backups.slice(-30);
           }
         }
-        var ids=Object.keys(state.projects);state.activeProjectId=ids.length?ids[0]:null;
+        var ids=Object.keys(state.projects);state.activeProjectId=full&&d.activeProjectId&&state.projects[d.activeProjectId]?d.activeProjectId:(ids.length?ids[0]:null);
         addLog('بارگذاری بک‌آپ',f.name);saveStateNow();applyTheme(state.theme);applySettings();renderProjList();renderStats();renderRecent();renderNews();renderHistory();renderBackups();
         toast(full?'✅ بک‌آپ کامل بازیابی شد':'✅ پروژه‌ها بارگذاری شدند','ok');
       }catch(err){toast('فایل نامعتبر: '+err.message,'err');}
