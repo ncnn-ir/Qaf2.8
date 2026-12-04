@@ -666,6 +666,27 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 .load-qaf.assembled .load-qaf-ch{letter-spacing:0}
 .load-balloon{font-size:.58rem;padding:4px 11px;margin-top:-12px;letter-spacing:.08em;border-color:rgba(200,210,230,.22);background:rgba(180,190,215,.08);box-shadow:0 3px 12px rgba(0,0,0,.22)}
 
+
+/* قاف ۲.۹ — فشرده‌سازی تاریخچه و چیدمان واکنش‌گرا */
+.history-tools>.input,.history-tools>.select{min-width:0;height:36px;padding:6px 9px;font-size:.7rem}
+.history-tools>#histSearch{flex:1 1 44%}
+.history-tools>#histAction{flex:1 1 34%;max-width:220px}
+.history-tools>#histDate{flex:0 1 130px;width:130px!important}
+#histBody td{vertical-align:middle;line-height:1.6}
+@media(max-width:640px){
+ .history-tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+ .history-tools>#histSearch{grid-column:1/-1;width:100%}
+ .history-tools>#histAction,.history-tools>#histDate{width:100%!important;max-width:none}
+ #viewHistory .tbl thead{display:none}
+ #viewHistory .tbl tbody{display:grid;gap:9px}
+ #viewHistory .tbl tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;border:1px solid var(--content-border);border-radius:13px;background:rgba(124,92,255,.045)}
+ #viewHistory .tbl tbody td{display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px 6px;border:0;white-space:normal;overflow-wrap:anywhere;font-size:.68rem}
+ #viewHistory .tbl tbody td:before{content:attr(data-label);font-size:.58rem;color:var(--content-muted);font-weight:700}
+ #viewHistory .tbl tbody td:nth-child(4){grid-column:1/-1}
+ #viewHistory .tbl tbody td:nth-child(1){display:none}
+ #viewHistory .tbl-wrap{overflow:visible}
+}
+
 </style>
 </head>
 <body>
@@ -920,7 +941,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
           <button class="btn btn-err btn-sm" id="histClearBtn">🗑️ پاکسازی</button>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(124,92,255,.06);border:1px solid var(--content-border);margin-bottom:10px">
+      <div class="history-tools" style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(124,92,255,.06);border:1px solid var(--content-border);margin-bottom:10px">
         <input class="input" id="histSearch" placeholder="🔍 جستجو..." style="flex:1;min-width:120px">
         <select class="select" id="histAction"><option value="">همه عملیات</option></select>
         <input class="input" id="histDate" placeholder="تاریخ" style="width:110px">
@@ -2940,7 +2961,7 @@ function renderHistory(){
   if (histFilters.action) list = list.filter(function(l){ return l.action === histFilters.action; });
   if (histFilters.date) list = list.filter(function(l){ return (l.time||'').indexOf(histFilters.date) !== -1; });
   if (!list.length) { body.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:20px">رکوردی نیست</td></tr>'; return; }
-  body.innerHTML = list.slice(0,200).map(function(l, i){ return '<tr><td>' + faNum(i+1) + '</td><td class="muted tiny">' + esc(l.time) + '</td><td><b>' + esc(l.action) + '</b></td><td>' + esc(l.detail) + '</td><td class="muted">' + esc(l.before||'—') + '</td><td class="muted">' + esc(l.after||'—') + '</td><td class="muted tiny" style="font-family:var(--mono);direction:ltr">' + esc(l.ip||'—') + '</td></tr>'; }).join('');
+  body.innerHTML = list.slice(0,200).map(function(l, i){ return '<tr><td data-label="#">' + faNum(i+1) + '</td><td data-label="تاریخ و ساعت" class="muted tiny">' + esc(l.time) + '</td><td data-label="عملیات"><b>' + esc(l.action) + '</b></td><td data-label="جزئیات">' + esc(l.detail) + '</td><td data-label="قبل" class="muted">' + esc(l.before||'—') + '</td><td data-label="بعد" class="muted">' + esc(l.after||'—') + '</td><td data-label="IP" class="muted tiny" style="font-family:var(--mono);direction:ltr">' + esc(l.ip||'—') + '</td></tr>'; }).join('');
 }
 
 /* ═══════════════ BACKUP ═══════════════ */
