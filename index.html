@@ -2892,12 +2892,15 @@ function saveEvent(){
   var tag = $('#evTagInput').value;
   var projectId = $('#evProjectInput').value;
   var allDay = $('#evAllDayInput').checked;
-  var itemsRaw = $$('.ev-item-input').map(function(x){ return x.value.trim(); }).filter(Boolean);
+  if (!allDay && endTime && !time) { toast('برای تعیین ساعت پایان، ابتدا ساعت شروع را وارد کنید', 'err'); $('#evTimeInput').focus(); return; }
+  if (!allDay && time && endTime && endTime <= time) { toast('ساعت پایان باید بعد از ساعت شروع باشد', 'err'); $('#evEndTimeInput').focus(); return; }
+  if (!allDay && (time && !/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time) || endTime && !/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(endTime))) { toast('ساعت را با قالب ۲۴ ساعته مانند ۱۴:۳۰ وارد کنید', 'err'); return; }
+  var itemsRaw = $('.ev-item-input').map(function(x){ return x.value.trim(); }).filter(Boolean);
   if (editingEventId) {
     var e = state.events.find(function(x){ return x.id === editingEventId; });
     if (e) {
       e.title = title; e.body = body; e.time = allDay ? '' : time; e.endTime = allDay ? '' : endTime;
-      e.priority = priority; e.tag = tag; e.projectId = projectId; e.allDay = allDay; e.updatedAt = nowStamp();
+      e.priority = priority; e.tag = tag; e.projectId = projectId; e.allDay = allDay; e.updatedAt = nowStamp(); e.updatedAtMs = Date.now();
       var oldItems = e.items || [];
       e.items = itemsRaw.map(function(t, i){ return { title:t, done: oldItems[i] ? oldItems[i].done : false }; });
       addLog('ویرایش رویداد', title);
