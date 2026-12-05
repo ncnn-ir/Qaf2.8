@@ -3,7 +3,7 @@
    استراتژی: Cache First برای استاتیک، Network First برای API
    ============================================================ */
 
-const CACHE_VERSION = 'qaf-v33';
+const CACHE_VERSION = 'qaf-v34';
 const CACHE_STATIC  = CACHE_VERSION + '-static';
 const CACHE_DYNAMIC = CACHE_VERSION + '-dynamic';
 const CACHE_IMAGES  = CACHE_VERSION + '-images';
