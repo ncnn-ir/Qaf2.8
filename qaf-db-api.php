@@ -112,37 +112,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'push_many') {
         $projects = $input['projects'] ?? [];
         if (!is_array($projects)) jsonOut(['success' => false, 'error' => 'no_projects'], 400);
-        $saved = 0; $errors = [];
-        try {
-            $stmt = $pdo->prepare("INSERT INTO qaf_projects
-                (id, name, description, nodes, images, files, blueprint, revision, events, mode)
-                VALUES (:id, :name, :desc, :nodes, :images, :files, :blueprint, 1, :events, :mode)
-                ON DUPLICATE KEY UPDATE
-                name = VALUES(name), description = VALUES(description),
-                nodes = VALUES(nodes), images = VALUES(images), files = VALUES(files), blueprint = VALUES(blueprint), revision = revision + 1,
-                events = VALUES(events), mode = VALUES(mode), updated_at = CURRENT_TIMESTAMP");
-            foreach ($projects as $p) {
-                if (empty($p['id'])) continue;
-                try {
-                    $stmt->execute([
-                        ':id' => $p['id'], ':name' => $p['name'] ?? '',
-                        ':desc' => $p['description'] ?? '',
-                        ':nodes' => json_encode($p['nodes'] ?? [], JSON_UNESCAPED_UNICODE),
-                        ':images' => json_encode($p['images'] ?? [], JSON_UNESCAPED_UNICODE),
-                        ':files' => json_encode($p['files'] ?? [], JSON_UNESCAPED_UNICODE),
-                        ':blueprint' => json_encode($p['blueprint'] ?? null, JSON_UNESCAPED_UNICODE),
-                        ':events' => json_encode($p['events'] ?? [], JSON_UNESCAPED_UNICODE),
-                        ':mode' => $p['mode'] ?? 'online'
-                    ]);
-                    $saved++;
-                } catch (Exception $e) {
-                    $errors[] = ['id' => $p['id'], 'error' => $e->getMessage()];
+        $saved = 0; $conflicts = []; $errors = [];
+        foreach ($projects as $p) {
+            if (empty($p['id'])) continue;
+            $id = (string)$p['id'];
+            $expected = max(0, (int)($p['expected_revision'] ?? $p['revision'] ?? 0));
+            try {
+                $pdo->beginTransaction();
+                $check = $pdo->prepare("SELECT revision FROM qaf_projects WHERE id = ? FOR UPDATE");
+                $check->execute([$id]);
+                $current = $check->fetch();
+                $currentRevision = $current ? (int)$current['revision'] : 0;
+                if ($currentRevision !== $expected) {
+                    $pdo->rollBack();
+                    $conflicts[] = ['id'=>$id,'expected_revision'=>$expected,'current_revision'=>$currentRevision];
+                    continue;
                 }
+                $next = $currentRevision + 1;
+                $stmt = $pdo->prepare("INSERT INTO qaf_projects
+                    (id,name,description,nodes,images,files,blueprint,revision,events,mode)
+                    VALUES (:id,:name,:desc,:nodes,:images,:files,:blueprint,:revision,:events,:mode)
+                    ON DUPLICATE KEY UPDATE name=VALUES(name),description=VALUES(description),
+                    nodes=VALUES(nodes),images=VALUES(images),files=VALUES(files),blueprint=VALUES(blueprint),
+                    revision=VALUES(revision),events=VALUES(events),mode=VALUES(mode),updated_at=CURRENT_TIMESTAMP");
+                $stmt->execute([
+                    ':id'=>$id, ':name'=>$p['name']??'', ':desc'=>$p['description']??'',
+                    ':nodes'=>json_encode($p['nodes']??[],JSON_UNESCAPED_UNICODE),
+                    ':images'=>json_encode($p['images']??[],JSON_UNESCAPED_UNICODE),
+                    ':files'=>json_encode($p['files']??[],JSON_UNESCAPED_UNICODE),
+                    ':blueprint'=>json_encode($p['blueprint']??null,JSON_UNESCAPED_UNICODE),
+                    ':revision'=>$next,
+                    ':events'=>json_encode($p['events']??[],JSON_UNESCAPED_UNICODE),
+                    ':mode'=>$p['mode']??'online'
+                ]);
+                $pdo->commit();
+                $saved++;
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $errors[] = ['id'=>$id,'error'=>$e->getMessage()];
             }
-            jsonOut(['success' => true, 'saved' => $saved, 'errors' => $errors]);
-        } catch (Exception $e) {
-            jsonOut(['success' => false, 'error' => 'insert_failed', 'message' => $e->getMessage()], 500);
         }
+        jsonOut(['success'=>count($conflicts)===0 && count($errors)===0,'saved'=>$saved,'conflicts'=>$conflicts,'errors'=>$errors], count($conflicts)||count($errors)?409:200);
     }
 
     if ($action === 'delete_project') {
