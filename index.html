@@ -191,8 +191,7 @@ body{font-family:var(--font);color:var(--text);background:var(--bg);min-height:1
 .preloader.done{opacity:0;visibility:hidden;pointer-events:none}
 .load-glow{position:absolute;top:55%;left:50%;transform:translate(-50%,-50%);width:min(600px,92vw);height:min(600px,92vw);border-radius:50%;background:radial-gradient(circle,rgba(200,200,255,.2) 0%,transparent 60%);filter:blur(50px);pointer-events:none;z-index:0;animation:moonFlicker 3s ease-in-out infinite}
 .load-qaf{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;direction:rtl;gap:0;padding:0;margin:0;overflow:visible;isolation:auto}
-.load-qaf-ch{display:inline-block;position:relative;overflow:visible;font-size:clamp(160px,42vw,280px);font-weight:900;line-height:1.18;padding:.08em .025em .18em;font-family:'Vazirmatn',system-ui,sans-serif;white-space:nowrap;direction:rtl;color:#f4f0ff;text-shadow:0 0 2px #fff,0 0 12px rgba(210,200,255,.9),0 0 34px rgba(170,155,255,.72),0 0 70px rgba(140,120,255,.42);opacity:0;filter:blur(24px) brightness(1.9);transform:translateY(24px) scale(1.08);animation:qafLetterBloom .9s cubic-bezier(.18,.72,.25,1) forwards}
-.load-qaf-a{animation-delay:.72s}.load-qaf-f{animation-delay:1.44s}
+.load-qaf-word{display:inline-block;position:relative;overflow:visible;font-size:clamp(160px,42vw,280px);font-weight:900;line-height:1.3;padding:.08em .04em .22em;font-family:'Vazirmatn',system-ui,sans-serif;white-space:nowrap;direction:rtl;unicode-bidi:isolate;color:#f4f0ff;text-shadow:0 0 2px #fff,0 0 12px rgba(210,200,255,.9),0 0 34px rgba(170,155,255,.72),0 0 70px rgba(140,120,255,.42);opacity:0;filter:blur(24px) brightness(1.9);transform:translateY(24px) scale(1.08);animation:qafLetterBloom .9s cubic-bezier(.18,.72,.25,1) .25s forwards}
 @keyframes qafLetterBloom{0%{opacity:0;filter:blur(28px) brightness(2.2);transform:translateY(24px) scale(1.08);text-shadow:0 0 0 rgba(255,255,255,0)}55%{opacity:.9;filter:blur(7px) brightness(1.5)}100%{opacity:1;filter:blur(0) brightness(1);transform:translateY(0) scale(1);text-shadow:0 0 2px #fff,0 0 12px rgba(210,200,255,.9),0 0 34px rgba(170,155,255,.72),0 0 70px rgba(140,120,255,.42)}}
 
 .load-balloon{position:relative;z-index:2;margin-top:-4px;padding:6px 18px;border-radius:40px;
@@ -703,7 +702,7 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
 <!-- ✨ 2.8 LOADER -->
 <div class="preloader" id="preloader">
   <div class="load-glow"></div>
-  <div class="load-qaf" aria-label="قاف"><span class="load-qaf-ch load-qaf-q">ﻗ</span><span class="load-qaf-ch load-qaf-a">ﺎ</span><span class="load-qaf-ch load-qaf-f">ﻑ</span></div>
+  <div class="load-qaf" aria-label="قاف"><span class="load-qaf-word">قاف</span></div>
   <div class="load-balloon">V 2.9.0 · 1405/09/13</div>
   <div class="load-progress"><span></span></div>
 </div>
@@ -1987,35 +1986,26 @@ function runLoading(){ scheduleCloseLoading(4200); }
 var sfEngine = { cards: [], timer: null };
 function initFlipClock(){
   var host = $('#flipClockHost'); if (!host) return;
+  if (sfEngine.timer) { clearInterval(sfEngine.timer); sfEngine.timer = null; }
+  if (sfEngine.libraryClock && typeof sfEngine.libraryClock.stop === 'function') { try { sfEngine.libraryClock.stop(); } catch(e) {} }
   host.innerHTML = '';
+  sfEngine.cards = [];
+  if (typeof window.FlipClock === 'function') {
+    try {
+      sfEngine.libraryClock = new window.FlipClock(host, new Date(), { clockFace:'TwentyFourHourClock', showSeconds:true, autoStart:true, language:'fa' });
+      host.classList.add('flipclock-library-active');
+      return;
+    } catch(e) { console.warn('FlipClock library failed; using local split-flap fallback:', e); }
+  }
+  host.classList.remove('flipclock-library-active');
   var clock = document.createElement('div');
   clock.className = 'sf-clock';
   clock.innerHTML = makeCardHTML('h1') + makeCardHTML('h2') + '<span class="sf-sep">:</span>' + makeCardHTML('m1') + makeCardHTML('m2') + '<span class="sf-sep">:</span>' + makeCardHTML('s1') + makeCardHTML('s2');
   host.appendChild(clock);
-  sfEngine.cards = [];
-  $$('.sf-card', clock).forEach(function(el){
-    sfEngine.cards.push({
-      el: el,
-      topF: el.querySelector('.sf-half-top:not(.sf-back)'),
-      botF: el.querySelector('.sf-half-bottom:not(.sf-back)'),
-      topB: el.querySelector('.sf-half-top.sf-back'),
-      botB: el.querySelector('.sf-half-bottom.sf-back'),
-      current: '0', flipping: false
-    });
-  });
-  var now = new Date();
-  var hh = String(now.getHours()).padStart(2,'0');
-  var mm = String(now.getMinutes()).padStart(2,'0');
-  var ss = String(now.getSeconds()).padStart(2,'0');
-  var init = [hh[0], hh[1], mm[0], mm[1], ss[0], ss[1]];
-  sfEngine.cards.forEach(function(c, i){
-    c.topF.textContent = init[i]; c.botF.textContent = init[i]; c.topB.textContent = init[i]; c.botB.textContent = init[i]; c.current = init[i];
-  });
-  sfEngine.timer = setInterval(function(){
-    var n = new Date();
-    var vals = [String(n.getHours()).padStart(2,'0')[0], String(n.getHours()).padStart(2,'0')[1], String(n.getMinutes()).padStart(2,'0')[0], String(n.getMinutes()).padStart(2,'0')[1], String(n.getSeconds()).padStart(2,'0')[0], String(n.getSeconds()).padStart(2,'0')[1]];
-    sfEngine.cards.forEach(function(c, i){ if (c.current !== vals[i]) flipCard(c, vals[i]); });
-  }, 1000);
+  $$('.sf-card', clock).forEach(function(el){ sfEngine.cards.push({el:el,topF:el.querySelector('.sf-half-top:not(.sf-back)'),botF:el.querySelector('.sf-half-bottom:not(.sf-back)'),topB:el.querySelector('.sf-half-top.sf-back'),botB:el.querySelector('.sf-half-bottom.sf-back'),current:'0',flipping:false}); });
+  var now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0'),ss=String(now.getSeconds()).padStart(2,'0'),init=[hh[0],hh[1],mm[0],mm[1],ss[0],ss[1]];
+  sfEngine.cards.forEach(function(c,i){c.topF.textContent=init[i];c.botF.textContent=init[i];c.topB.textContent=init[i];c.botB.textContent=init[i];c.current=init[i];});
+  sfEngine.timer=setInterval(function(){var n=new Date(),h=String(n.getHours()).padStart(2,'0'),m=String(n.getMinutes()).padStart(2,'0'),sec=String(n.getSeconds()).padStart(2,'0'),vals=[h[0],h[1],m[0],m[1],sec[0],sec[1]];sfEngine.cards.forEach(function(c,i){if(c.current!==vals[i])flipCard(c,vals[i]);});},1000);
 }
 function makeCardHTML(pos){
   return '<div class="sf-card" data-pos="' + pos + '"><div class="sf-half sf-half-top">0</div><div class="sf-half sf-half-bottom">0</div><div class="sf-half sf-half-top sf-back">0</div><div class="sf-half sf-half-bottom sf-back">0</div></div>';
@@ -3168,8 +3158,10 @@ function renderAbout(){
   html += '<table class="info-mini"><tbody>';
   html += '<tr><td class="k">سازنده</td><td class="v">' + esc(APP.developer) + '</td></tr>';
   html += '<tr><td class="k">توسعه</td><td class="v">' + esc(APP.author) + '</td></tr>';
-  html += '<tr><td class="k">نسخه</td><td class="v">' + faNum(APP.version) + ' — ' + esc(APP.updateDate) + '</td></tr>';
-  html += '<tr><td class="k">سن پروژه</td><td class="v">' + faNum(days) + ' روز</td></tr>';
+  html += '<tr><td class="k">نسخه</td><td class="v">' + faNum(APP.version) + '</td></tr>';
+   html += '<tr><td class="k">تاریخ ساخت</td><td class="v">' + esc(fmtShamsi(APP.buildDate)) + '</td></tr>';
+   html += '<tr><td class="k">تاریخ بروزرسانی</td><td class="v">' + esc(APP.updateDate) + '</td></tr>';
+   html += '<tr><td class="k">عمر نرم‌افزار</td><td class="v">' + faNum(days) + ' روز</td></tr>';
   html += '<tr><td class="k">محل</td><td class="v">' + esc(APP.location) + '</td></tr>';
   html += '<tr><td class="k">حجم داده</td><td class="v">' + faNum(storage) + ' کیلوبایت</td></tr>';
   html += '</tbody></table>';
@@ -3206,7 +3198,7 @@ function initAboutGalaxy(){
     }
   });
   /* ✨ ماه داخل کادر */
-  var moon = { baseX: W * 0.78, baseY: H * 0.35, r: Math.max(38, Math.min(W, H) * 0.28), phase: Math.random() * Math.PI * 2, orbit: 5 };
+  var moon = { baseX: W * 0.22, baseY: H * 0.35, r: Math.max(38, Math.min(W, H) * 0.28), phase: Math.random() * Math.PI * 2, orbit: 5 };
   var mx = 0, my = 0, tx = 0, ty = 0;
   var sens = (state.settings.gyroSensitivity || 50) / 50;
   function draw(){
