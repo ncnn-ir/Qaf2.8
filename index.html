@@ -1269,6 +1269,11 @@ table.tbl td.actions .btn,table.tbl td.actions button{display:inline-flex;margin
       <label>چک‌لیست — با Enter خط جدید</label>
       <div class="ev-items-input-wrap" id="evItemsWrap"></div>
     </div>
+    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" class="btn btn-gho btn-sm" id="importEventsIcsBtn">📥 ورود از فایل تقویم (.ics)</button>
+      <button type="button" class="btn btn-gho btn-sm" id="googleEventBtn">📅 افزودن به Google Calendar</button>
+      <input id="eventsIcsInput" type="file" accept=".ics,text/calendar" hidden>
+    </div>
     <div class="flex" style="justify-content:flex-end;gap:6px">
       <button class="btn btn-err hidden" id="delEvBtn">🗑️</button>
       <button class="btn btn-ok" id="saveEvBtn">💾 ذخیره</button>
@@ -3257,8 +3262,7 @@ function initAboutGalaxy(){
       }
     });
     mx += (tx - mx) * .08; my += (ty - my) * .08;
-    if (Math.abs(tx - mx) > .03 || Math.abs(ty - my) > .03) galaxyRaf = requestAnimationFrame(draw);
-    else galaxyRaf = null;
+    galaxyRaf = requestAnimationFrame(draw);
   }
   draw();
   function handleOrientation(e){ tx = (e.gamma || 0) * 4.5 * sens; ty = (e.beta || 0) * 3.2 * sens; if (!galaxyRaf) galaxyRaf = requestAnimationFrame(draw); }
@@ -3909,6 +3913,33 @@ function bindEvents(){
   $('#newsTodayBtn').addEventListener('click', function(){ var j = JC.toJalali(new Date()); newsCursor = { jy:j.jy, jm:j.jm }; selectedDay = { jy:j.jy, jm:j.jm, jd:j.jd }; renderNews(); });
   $('#addEvBtn').addEventListener('click', function(){ openEvEdit(null); });
   $('#saveEvBtn').addEventListener('click', saveEvent);
+  $('#importEventsIcsBtn').addEventListener('click', function(){ $('#eventsIcsInput').click(); });
+  $('#eventsIcsInput').addEventListener('change', function(){
+    var file=this.files&&this.files[0]; if(!file)return;
+    importCalendarICS(file); this.value='';
+  });
+  $('#googleEventBtn').addEventListener('click', function(){
+    var title=$('#evTitleInput').value.trim()||'رویداد قاف';
+    var d=selectedDay||(function(){var j=JC.toJalali(new Date());return {jy:j.jy,jm:j.jm,jd:j.jd};})();
+    var gd=JC.toGregorian(d.jy,d.jm,d.jd);
+    function pad(v){return String(v).padStart(2,'0');}
+    var start=gd.getFullYear()+pad(gd.getMonth()+1)+pad(gd.getDate());
+    var time=toEnNum($('#evTimeInput').value||'').trim();
+    var endTime=toEnNum($('#evEndTimeInput').value||'').trim();
+    var dates=start;
+    if(time){
+      var a=time.split(':'); var b=(endTime||time).split(':');
+      var begin=start+'T'+pad(a[0]) + pad(a[1])+'00';
+      var finish=start+'T'+pad(b[0]) + pad(b[1])+'00';
+      dates=begin+'/'+finish;
+    }else{
+      var next=new Date(gd.getFullYear(),gd.getMonth(),gd.getDate()+1);
+      dates=start+'/'+next.getFullYear()+pad(next.getMonth()+1)+pad(next.getDate());
+    }
+    var details=$('#evBodyInput').value||'';
+    var url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+encodeURIComponent(dates)+'&details='+encodeURIComponent(details);
+    window.open(url,'_blank','noopener');
+  });
   $('#delEvBtn').addEventListener('click', function(){ if (editingEventId) delEvent(editingEventId); });
   $('#histSearch').addEventListener('input', function(e){ histFilters.q = e.target.value.toLowerCase(); renderHistory(); });
   $('#histDate').addEventListener('input', function(e){ histFilters.date = e.target.value; renderHistory(); });
