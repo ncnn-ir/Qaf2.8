@@ -3725,7 +3725,18 @@ function dbLoadConfig() { qafFetch(DB_API.config + '?t=' + Date.now()).then(func
 function dbSaveConfig() { var host = $('#dbHostInput').value.trim(), port = parseInt($('#dbPortInput').value) || 3306, name = $('#dbNameInput').value.trim(), user = $('#dbUserInput').value.trim(), pass = $('#dbPassInput').value; if (!host || !name || !user) { dbMsg('⚠️ هاست، نام دیتابیس و کاربر الزامی است', 'err'); return; } dbMsg('⏳ تست اتصال...'); qafFetch(DB_API.config, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host:host, port:port, user:user, password:pass, database:name }) }).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ اتصال موفق', 'ok'); dbStatus('متصل', 'ok'); dbSyncEnable(); } else { dbMsg('❌ ' + (d.message || 'خطا'), 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); dbStatus('خطا', 'err'); }); }
 function dbTestConfig() { dbMsg('⏳ تست...'); qafFetch(DB_API.health + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ if (d.success) { dbMsg('✅ MySQL ' + d.mysql_version, 'ok'); dbStatus('متصل', 'ok'); } else { dbMsg('❌ خطا', 'err'); dbStatus('خطا', 'err'); } }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
 function dbSetupTables() { qafFetch(DB_API.setup + '?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ جداول ساخته شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
-function dbPushAll() { var projects = Object.values(state.projects).map(function(p){ return { id:p.id, name:p.name, description:p.description || '', nodes:p.nodes || [], images:p.images || [], files:p.files || [], blueprint:p.blueprint||null, events: state.events, mode: state.modes[p.id] || 'online' }; }); if (!projects.length) { dbMsg('⚠️ پروژه‌ای نیست', 'err'); return; } dbMsg('⏳ ارسال...'); qafFetch(DB_API.api, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'push_many', projects: projects }) }).then(function(r){ return r.json(); }).then(function(d){ dbMsg(d.success ? '✅ ' + faNum(d.saved) + ' ذخیره شد' : '❌ خطا', d.success ? 'ok' : 'err'); }).catch(function(e){ dbMsg('❌ ' + e.message, 'err'); }); }
+function dbPushAll() {
+  var projects=Object.values(state.projects);
+  if(!projects.length){dbMsg('⚠️ پروژه‌ای نیست','err');return;}
+  dbMsg('⏳ ارسال امن پروژه‌ها با کنترل نسخه...');
+  Promise.all(projects.map(function(p){
+    if(p.syncConflict)return Promise.resolve(false);
+    return dbSyncProject(p.id);
+  })).then(function(results){
+    var saved=results.filter(Boolean).length,conflicts=projects.length-saved;
+    dbMsg('✅ '+faNum(saved)+' پروژه ارسال شد · '+faNum(conflicts)+' مورد نیازمند بررسی/تلاش مجدد','ok');
+  }).catch(function(e){dbMsg('❌ '+e.message,'err');});
+}
 function dbPullAll() {
   if(!confirm('اطلاعات سرور با پروژه‌های محلی ادغام شود؟ نسخه‌های محلی ویرایش‌شده در صورت تعارض حفظ می‌شوند.'))return;
   dbMsg('⏳ دریافت و ادغام امن...');
@@ -3750,7 +3761,7 @@ function dbSyncProject(projectId) {
   p.__syncing=true;
   var sentAt=Number(p.updatedAtMs||Date.now()), expected=Number(p.serverRevision||0);
   var payload={action:'push_project',expected_revision:expected,project:{id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],blueprint:p.blueprint||null,revision:expected,events:state.events,mode:state.modes[p.id]||'online'}};
-  qafFetch(DB_API.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  return qafFetch(DB_API.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   .then(function(r){return r.json().then(function(d){return {status:r.status,data:d};});})
   .then(function(x){
     var d=x.data,live=state.projects[projectId];if(!live)return;
@@ -3762,15 +3773,18 @@ function dbSyncProject(projectId) {
         var chip=$('#projSaveChip');if(chip){chip.textContent='☁️ همگام شد';chip.style.color='var(--ok)';}
       }
       saveStateNow();
+      return true;
     }else if(x.status===409&&d.conflict){
       live.syncConflict=true;live.remoteConflict=d.remote||null;
       saveStateNow();
       var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ تعارض همگام‌سازی؛ نسخه محلی محفوظ است';chip.style.color='var(--warn)';}
       toast('نسخه سرور تغییر کرده؛ اطلاعات محلی حفظ شد و برای جلوگیری از حذف داده، همگام‌سازی این پروژه متوقف شد.','warn');
+      return false;
     }else throw new Error(d.message||d.error||'sync_failed');
   }).catch(function(e){
     console.warn('project sync failed',e);
     var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ همگام‌سازی ناموفق؛ ذخیره محلی محفوظ است';chip.style.color='var(--warn)';}
+    return false;
   }).finally(function(){
     var live=state.projects[projectId];if(live){live.__syncing=false;
       if(!live.syncConflict&&Number(live.updatedAtMs||0)>Number(live.lastSyncedAt||0)&&navigator.onLine){
