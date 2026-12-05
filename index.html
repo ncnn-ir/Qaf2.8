@@ -3826,7 +3826,7 @@ function dbHydrateRemote(){
   if(!dbSyncEnabled||!navigator.onLine||window.__qafRemoteHydrating)return;
   window.__qafRemoteHydrating=true;
   qafFetch(DB_API.api+'?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-  .then(function(d){var result=qafMergeRemoteProjects(d);if(result.conflicts){var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ '+faNum(result.conflicts)+' تعارض؛ نسخه‌های محلی محفوظ‌اند';chip.style.color='var(--warn)';}}})
+  .then(function(d){var result=qafMergeRemoteProjects(d);Object.keys(state.projects).forEach(function(id){var p=state.projects[id];if(p&&!p.syncConflict&&(Number(p.updatedAtMs||0)>Number(p.lastSyncedAt||0)||!Number(p.serverRevision||0))){clearTimeout(dbSyncTimers[id]);dbSyncTimers[id]=setTimeout(function(){dbSyncProject(id);},900);}});if(result.conflicts){var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ '+faNum(result.conflicts)+' تعارض؛ نسخه‌های محلی محفوظ‌اند';chip.style.color='var(--warn)';}}})
   .catch(function(e){console.warn('remote sync unavailable',e);})
   .finally(function(){window.__qafRemoteHydrating=false;});
 }>
