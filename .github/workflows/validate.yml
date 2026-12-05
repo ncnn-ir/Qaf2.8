@@ -48,8 +48,9 @@ jobs:
                       self.capture = False
           parser = Scripts()
           parser.feed(Path("index.html").read_text(encoding="utf-8"))
-          if not parser.parts:
-              raise SystemExit("No inline JavaScript found in index.html")
-          Path("/tmp/qaf-main-inline.js").write_text("\n;\n".join(parser.parts), encoding="utf-8")
+          if parser.parts:
+              Path("/tmp/qaf-main-inline.js").write_text("\n;\n".join(parser.parts), encoding="utf-8")
+          else:
+              print("No inline scripts: external application scripts are checked above.")
           PY
-          node --check /tmp/qaf-main-inline.js
+          if [ -f /tmp/qaf-main-inline.js ]; then node --check /tmp/qaf-main-inline.js; fi
