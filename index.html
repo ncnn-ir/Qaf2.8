@@ -3729,21 +3729,21 @@ function qafLogout(){
 }
 function bindDbEvents() { ['dbSaveBtn','dbTestBtn','dbSetupBtn','dbPushAllBtn','dbPullAllBtn','dbMigrateBtn','dbHealthBtn'].forEach(function(id){ var el = $('#' + id); if (el && !el.__bound) { el.__bound = true; var fn = { dbSaveBtn:dbSaveConfig, dbTestBtn:dbTestConfig, dbSetupBtn:dbSetupTables, dbPushAllBtn:dbPushAll, dbPullAllBtn:dbPullAll, dbMigrateBtn:dbMigrateFromJson, dbHealthBtn:dbHealth }[id]; el.addEventListener('click', fn); } }); }
   var logout=$('#qafLogoutBtn');if(logout&&!logout.__bound){logout.__bound=true;logout.addEventListener('click',qafLogout);}
-function dbSyncProject(projectId) {
-  if (!dbSyncEnabled || !navigator.onLine) return;
+function dbSyncProject(projectId, force) {
+  if ((!dbSyncEnabled && !force) || !navigator.onLine) return Promise.resolve('offline');
   var p=state.projects[projectId]; if(!p || p.__syncing) return Promise.resolve('busy');
   p.__syncing=true;
   var sentAt=Number(p.updatedAtMs||Date.now()), expected=Number(p.serverRevision||0);
-  qafFetch(DB_API.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  return qafFetch(DB_API.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     action:'push_project',expected_revision:expected,
     project:{id:p.id,name:p.name,description:p.description||'',nodes:p.nodes||[],images:p.images||[],files:p.files||[],blueprint:p.blueprint||null,revision:expected,events:state.events,mode:state.modes[p.id]||'online'}
   })}).then(function(r){return r.json().then(function(d){return {status:r.status,data:d};});}).then(function(x){
-    var d=x.data,live=state.projects[projectId]; if(!live)return;
+    var d=x.data,live=state.projects[projectId]; if(!live)return 'missing';
     if(d.success){live.serverRevision=Number(d.revision||expected+1);live.lastSyncedAt=Date.now();live.syncConflict=false;
       if(Number(live.updatedAtMs||0)<=sentAt){var chip=$('#projSaveChip');if(chip){chip.textContent='☁️ همگام شد';chip.style.color='var(--ok)';}}
-      saveStateNow();
-    }else if(x.status===409&&d.conflict){live.syncConflict=true;live.remoteConflict=d.remote||null;saveStateNow();var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ تعارض همگام‌سازی؛ اطلاعات محلی حفظ شد';chip.style.color='var(--warn)';}toast('نسخه دیگری از این پروژه روی دستگاه/سرور تغییر کرده؛ نسخه محلی بازنویسی نشد. از بخش همگام‌سازی تعارض را بررسی کن.','warn');return 'conflict';}
-    else throw new Error(d.message||d.error||'sync_failed');
+      saveStateNow();return 'saved';
+    }else if(x.status===409&&d.conflict){live.syncConflict=true;live.remoteConflict=d.remote||null;saveStateNow();var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ تعارض همگام‌سازی؛ اطلاعات محلی حفظ شد';chip.style.color='var(--warn)';}toast('نسخه دیگری از این پروژه روی دستگاه/سرور تغییر کرده؛ نسخه محلی بازنویسی نشد. نسخه محلی حفظ شد و باید تعارض بررسی شود.','warn');return 'conflict';}
+    throw new Error(d.message||d.error||'sync_failed');
   }).catch(function(e){console.warn('project sync failed',e);var chip=$('#projSaveChip');if(chip){chip.textContent='⚠️ همگام‌سازی ناموفق؛ ذخیره محلی محفوظ است';chip.style.color='var(--warn)';}return 'failed';}).finally(function(){var live=state.projects[projectId];if(live)live.__syncing=false;});
 }
 function dbSyncEnable() { dbSyncEnabled = true; if(!window.__qafSyncPolling){window.__qafSyncPolling=true;window.addEventListener('online',dbHydrateRemote);window.addEventListener('focus',dbHydrateRemote);setInterval(function(){if(document.visibilityState==='visible'&&navigator.onLine)dbHydrateRemote();},30000);} }
